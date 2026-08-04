@@ -1,2 +1,81 @@
-# hanmadi
-음악 연주에 정확함을 더해주는 메트로놈 앱 
+# 한마디 (Hanmadi)
+
+악보의 어려운 한 마디를 리듬으로 구성하고 반복 연습하는 로컬 우선 React Native 앱의 MVP 기반 저장소입니다.
+
+## 현재 범위
+
+- 촬영 → 크롭 → 마디 설정 → 리듬 입력 → 연습 화면의 타입 안전한 골격
+- 정수 Tick 기반 마디 검증·편집 도메인
+- SQLite 카드 저장소와 MMKV 설정 adapter
+- 메트로놈·튜너 TurboModule 계약과 deterministic mock
+- React Navigation 기반 3개 root tab과 8개 연습 stack route
+- 디자인 토큰 schema와 교체 가능한 기반 컴포넌트 계약
+
+AVAudioEngine, Oboe, 네이티브 피치 검출, VisionKit/ML Kit adapter는 아직 구현되지 않았습니다. 현재 mock은 소리·마이크·카메라 또는 오디오 정확도를 제공하지 않습니다.
+
+## 요구 환경
+
+- Node.js 22 (`.nvmrc`)
+- npm 10 이상
+- iOS: Xcode와 CocoaPods
+- Android: JDK 17과 Android SDK
+
+Expo Go는 지원 대상이 아닙니다. Expo Custom Development Build와 커밋된 prebuild 프로젝트를 사용합니다.
+
+## 시작
+
+```bash
+npm ci
+npm run native:prebuild # app.json 변경 후 native project를 재생성할 때만 실행
+npm run ios
+# 또는
+npm run android
+```
+
+이미 설치된 custom development client에 Metro만 연결하려면:
+
+```bash
+npm start
+```
+
+현재 화면은 기본 preview ViewModel을 주입하므로 UI 골격과 네비게이션을 별도 서버 없이 확인할 수 있습니다.
+
+`native:prebuild`는 생성된 `ios`/`android` 내용을 갱신할 수 있으므로 수동 native 코드가 추가된 뒤에는 diff를 검토하지 않고 실행하지 않습니다. 일반 bundle 검증인 `npm run build`는 prebuild를 자동 실행하지 않습니다.
+
+## 검증
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run test:ui
+npm run build
+```
+
+React Native Codegen spec만 빠르게 검증하려면:
+
+```bash
+node node_modules/@react-native/codegen/lib/cli/combine/combine-js-to-schema-cli.js \
+  /tmp/hanmadi-native-schema.json \
+  apps/mobile/src/native/specs/NativeMetronome.ts \
+  apps/mobile/src/native/specs/NativeTuner.ts \
+  -l HanmadiNativeSpec
+```
+
+## 구조
+
+```text
+apps/mobile                 React Native app, state, adapters, screens, native projects
+packages/domain             pure tick-based music domain
+packages/audio-contracts    native audio interfaces and deterministic mocks
+packages/design-tokens      semantic token and UI Props schemas
+packages/test-utils         deterministic fixtures
+docs/product                product requirements
+docs/architecture           boundaries, flows, state, native contracts
+docs/adr                    accepted architecture decisions
+docs/design                 UI implementation contracts
+docs/handoff                agent handoff and structural issues
+docs/review                 Claude architecture change requests
+```
+
+협업과 브랜치·PR 규칙은 [`docs/GITHUB_WORKFLOW_RULES.md`](docs/GITHUB_WORKFLOW_RULES.md), UI 구현 순서는 [`docs/handoff/CODEX_TO_ANTIGRAVITY.md`](docs/handoff/CODEX_TO_ANTIGRAVITY.md)를 먼저 확인하십시오.

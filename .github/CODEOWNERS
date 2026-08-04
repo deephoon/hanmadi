@@ -1,0 +1,11 @@
+* @deephoon
+
+/packages/domain/ @deephoon
+/packages/audio-contracts/ @deephoon
+/apps/mobile/src/application/ @deephoon
+/apps/mobile/src/infrastructure/ @deephoon
+/apps/mobile/src/native/ @deephoon
+/apps/mobile/ios/ @deephoon
+/apps/mobile/android/ @deephoon
+/docs/architecture/ @deephoon
+/docs/adr/ @deephoon

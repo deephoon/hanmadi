@@ -13,7 +13,7 @@
     "build": "npm --workspace @hanmadi/mobile run build",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "prebuild": "npm --workspace @hanmadi/mobile run prebuild",
+    "native:prebuild": "npm --workspace @hanmadi/mobile run native:prebuild",
     "start": "npm --workspace @hanmadi/mobile run start",
     "test": "vitest run",
     "test:ui": "npm --workspace @hanmadi/mobile run test:ui",

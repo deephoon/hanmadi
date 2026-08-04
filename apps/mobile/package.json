@@ -17,7 +17,7 @@
     "export:android": "expo export --platform android --output-dir dist-validation/android --clear",
     "export:ios": "expo export --platform ios --output-dir dist-validation/ios --clear",
     "ios": "expo run:ios",
-    "prebuild": "expo prebuild",
+    "native:prebuild": "expo prebuild",
     "start": "expo start --dev-client",
     "test:ui": "jest --runInBand"
   },

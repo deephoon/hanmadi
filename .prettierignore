@@ -1,0 +1,8 @@
+node_modules/
+apps/mobile/dist-validation/
+apps/mobile/android/
+apps/mobile/ios/
+coverage/
+concept.md
+docs/GITHUB_WORKFLOW_RULES.md
+package-lock.json

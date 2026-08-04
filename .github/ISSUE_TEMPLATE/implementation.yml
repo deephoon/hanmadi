@@ -1,0 +1,59 @@
+name: Implementation
+description: 기능, 버그, 리팩터링 또는 문서 작업을 정의합니다.
+title: "[Feature] "
+labels: []
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: 현재 무엇이 문제인지 작성합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: 완료 시 사용자가 얻는 결과를 작성합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: 이번 작업에 포함되는 범위를 작성합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: non_goal
+    attributes:
+      label: Non-goal
+      description: 의도적으로 처리하지 않는 범위를 작성합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Owner
+      options:
+        - Codex
+        - Antigravity
+        - Claude
+        - Human
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
