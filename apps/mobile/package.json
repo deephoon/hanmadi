@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "main": "index.ts",
+  "codegenConfig": {
+    "name": "HanmadiNativeSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/native/specs",
+    "android": {
+      "javaPackageName": "com.deephoon.hanmadi.audio"
+    }
+  },
   "scripts": {
     "android": "expo run:android",
     "build": "npm run export:ios && npm run export:android",

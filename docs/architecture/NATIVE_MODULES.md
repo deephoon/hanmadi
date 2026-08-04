@@ -55,12 +55,13 @@ Reference frequency is validated before native application. Pitch samples includ
 
 | Capability | Contract | Deterministic mock | Production native implementation |
 | --- | --- | --- | --- |
-| Metronome lifecycle | Planned in foundation | Planned in foundation | Not implemented |
+| Metronome lifecycle | Implemented and adapter-tested | Implemented | Not implemented |
 | Sample-clock click scheduling | Documented | Not representable as timing proof | Not implemented |
-| Beat telemetry | Planned in foundation | Planned in foundation | Not implemented |
-| Tuner lifecycle/listeners | Planned in foundation | Planned in foundation | Not implemented |
-| Microphone pitch detection | Documented | Synthetic samples only | Not implemented |
-| VisionKit/ML Kit scanning | Gateway direction | URI/error mock planned | Not implemented |
+| Beat telemetry | Codegen event and adapter implemented | Implemented | Not implemented |
+| Tuner lifecycle/listeners | Implemented and contract-tested | Implemented | Not implemented |
+| Microphone pitch detection | Payload and listener contract | Synthetic samples implemented | Not implemented |
+| VisionKit/ML Kit scanning | Typed image workflow gateway | URI/error mock implemented | Not implemented |
+
+`apps/mobile/src/native/specs` parses successfully with the React Native Codegen schema parser. Expo prebuild generates both native projects. This validates the integration boundary only; no native class currently registers `HanmadiMetronome` or `HanmadiTuner`.
 
 No row with an incomplete production implementation may be described as a working release feature.
-
