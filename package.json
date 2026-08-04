@@ -1,0 +1,29 @@
+{
+  "name": "hanmadi",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "build": "npm --workspace @hanmadi/mobile run build",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "prebuild": "npm --workspace @hanmadi/mobile run prebuild",
+    "start": "npm --workspace @hanmadi/mobile run start",
+    "test": "vitest run",
+    "test:ui": "npm --workspace @hanmadi/mobile run test:ui",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.2",
+    "eslint-config-expo": "~57.0.1",
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.10"
+  }
+}

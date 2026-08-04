@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "한마디",
+    "slug": "hanmadi",
+    "scheme": "hanmadi",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "jsEngine": "hermes",
+    "ios": {
+      "bundleIdentifier": "com.deephoon.hanmadi",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.deephoon.hanmadi",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-dev-client",
+      "expo-sqlite"
+    ]
+  }
+}
+

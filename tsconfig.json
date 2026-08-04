@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/domain" },
+    { "path": "packages/audio-contracts" },
+    { "path": "packages/design-tokens" },
+    { "path": "packages/test-utils" },
+    { "path": "apps/mobile" }
+  ]
+}
+
