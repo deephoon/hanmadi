@@ -130,10 +130,8 @@ function parsePracticeSettings(encoded: string): PracticeSettings {
   const repeatCount = value.repeatCount;
   if (
     !Number.isInteger(value.countInBars) ||
-    !(
-      repeatCount === "infinite" ||
-      (Number.isInteger(repeatCount) && Number(repeatCount) > 0)
-    ) ||
+    !Number.isInteger(repeatCount) ||
+    Number(repeatCount) <= 0 ||
     !isBoolean(value.voiceCountEnabled) ||
     !isBoolean(value.rhythmVoiceEnabled) ||
     !isBoolean(value.clickEnabled) ||
@@ -147,7 +145,7 @@ function parsePracticeSettings(encoded: string): PracticeSettings {
 
   return {
     countInBars: Number(value.countInBars),
-    repeatCount: repeatCount === "infinite" ? repeatCount : Number(repeatCount),
+    repeatCount: Number(repeatCount),
     voiceCountEnabled: value.voiceCountEnabled,
     rhythmVoiceEnabled: value.rhythmVoiceEnabled,
     clickEnabled: value.clickEnabled,

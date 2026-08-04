@@ -162,4 +162,44 @@ describe("SqliteMeasureCardRepository", () => {
 
     await expect(repository.getById(card.id)).resolves.toEqual(card);
   });
+
+  it("rejects an out-of-scope infinite repeat count from storage", async () => {
+    const database = new RecordingDatabase();
+    const card = createCard();
+    database.cardRow = {
+      id: card.id,
+      title: card.title,
+      cropped_image_uri: card.croppedImageUri,
+      bpm: card.bpm,
+      numerator: 4,
+      denominator: 4,
+      ticks_per_beat: 240,
+      total_measure_ticks: 960,
+      count_mode: card.countMode,
+      instrument_mode: card.instrumentMode,
+      practice_settings_json: JSON.stringify({
+        ...card.practiceSettings,
+        repeatCount: "infinite",
+      }),
+      created_at: card.createdAt,
+      updated_at: card.updatedAt,
+    };
+    database.eventRows = card.rhythmEvents.map((event, position) => ({
+      id: event.id,
+      type: event.type,
+      duration_ticks: event.durationTicks,
+      start_tick: event.startTick,
+      accent: event.accent ? 1 : 0,
+      percussion_sound: event.percussionSound,
+      voice_syllable: event.voiceSyllable ?? null,
+      position,
+    }));
+    const repository = new SqliteMeasureCardRepository(
+      database as unknown as SQLiteDatabase,
+    );
+
+    await expect(repository.getById(card.id)).rejects.toMatchObject({
+      code: "corrupt",
+    });
+  });
 });

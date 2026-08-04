@@ -32,7 +32,7 @@ export type RhythmEvent = {
 
 export type PracticeSettings = {
   readonly countInBars: number;
-  readonly repeatCount: number | "infinite";
+  readonly repeatCount: number;
   readonly voiceCountEnabled: boolean;
   readonly rhythmVoiceEnabled: boolean;
   readonly clickEnabled: boolean;

@@ -31,7 +31,7 @@ function createCard(): MeasureCard {
     instrumentMode: "melodic",
     practiceSettings: {
       countInBars: 1,
-      repeatCount: "infinite",
+      repeatCount: 4,
       voiceCountEnabled: true,
       rhythmVoiceEnabled: false,
       clickEnabled: true,
