@@ -2,10 +2,11 @@ export const WHOLE_NOTE_TICKS = 960 as const;
 export const SUPPORTED_DENOMINATORS = [2, 4, 8, 16] as const;
 
 export type TimeSignatureDenominator = (typeof SUPPORTED_DENOMINATORS)[number];
-export type CountMode = 'number' | 'rhythm' | 'both' | 'click';
-export type InstrumentMode = 'melodic' | 'percussion';
-export type RhythmEventType = 'note' | 'rest';
-export type PercussionSound = 'stick' | 'clap' | 'cowbell' | 'kick' | 'woodblock';
+export type CountMode = "number" | "rhythm" | "both" | "click";
+export type InstrumentMode = "melodic" | "percussion";
+export type RhythmEventType = "note" | "rest";
+export type PercussionSound =
+  "stick" | "clap" | "cowbell" | "kick" | "woodblock";
 
 export type TimeSignatureInput = {
   readonly numerator: number;
@@ -31,7 +32,7 @@ export type RhythmEvent = {
 
 export type PracticeSettings = {
   readonly countInBars: number;
-  readonly repeatCount: number | 'infinite';
+  readonly repeatCount: number | "infinite";
   readonly voiceCountEnabled: boolean;
   readonly rhythmVoiceEnabled: boolean;
   readonly clickEnabled: boolean;
@@ -64,17 +65,10 @@ export type TuningProfile = {
 };
 
 export type MeasureValidationStatus =
-  | 'valid'
-  | 'incomplete'
-  | 'overflow'
-  | 'overlap'
-  | 'invalid';
+  "valid" | "incomplete" | "overflow" | "overlap" | "invalid";
 
 export type MeasureIssueCode =
-  | 'duplicate-id'
-  | 'invalid-event'
-  | 'overflow'
-  | 'overlap';
+  "duplicate-id" | "invalid-event" | "overflow" | "overlap";
 
 export type MeasureIssue = {
   readonly code: MeasureIssueCode;
@@ -89,7 +83,8 @@ export type MeasureValidation = {
   readonly issues: readonly MeasureIssue[];
 };
 
-export type RhythmEditFailureReason = 'invalid' | 'not-found' | 'overflow' | 'overlap';
+export type RhythmEditFailureReason =
+  "invalid" | "not-found" | "overflow" | "overlap";
 
 export type RhythmEditResult =
   | { readonly ok: true; readonly events: readonly RhythmEvent[] }
@@ -109,4 +104,3 @@ export type CountLabel = {
   readonly tick: number;
   readonly label: string;
 };
-

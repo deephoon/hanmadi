@@ -13,19 +13,18 @@ export type SettingsViewModel = {
 const noOp = () => undefined;
 
 export function createSettingsPreviewViewModel(
-  overrides: Partial<SettingsViewModel> = {}
+  overrides: Partial<SettingsViewModel> = {},
 ): SettingsViewModel {
   return {
     defaultBpm: 80,
     referenceA4Hz: 440,
     keepScreenAwake: false,
-    message: '설정은 이 기기에만 저장됩니다.',
+    message: "설정은 이 기기에만 저장됩니다.",
     decrementDefaultBpm: noOp,
     incrementDefaultBpm: noOp,
     decrementReference: noOp,
     incrementReference: noOp,
     toggleKeepScreenAwake: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-

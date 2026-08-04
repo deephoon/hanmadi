@@ -7,14 +7,14 @@ import {
   type PercussionSound,
   type PracticeSettings,
   type RhythmEvent,
-  type RhythmEventType
-} from '@hanmadi/domain';
-import type { SQLiteDatabase } from 'expo-sqlite';
+  type RhythmEventType,
+} from "@hanmadi/domain";
+import type { SQLiteDatabase } from "expo-sqlite";
 
 import {
   RepositoryError,
-  type MeasureCardRepository
-} from '../../application/repositories/MeasureCardRepository';
+  type MeasureCardRepository,
+} from "../../application/repositories/MeasureCardRepository";
 
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
@@ -104,15 +104,15 @@ type RhythmEventRow = {
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function isBoolean(value: unknown): value is boolean {
-  return typeof value === 'boolean';
+  return typeof value === "boolean";
 }
 
 function parsePracticeSettings(encoded: string): PracticeSettings {
@@ -120,14 +120,20 @@ function parsePracticeSettings(encoded: string): PracticeSettings {
   try {
     value = JSON.parse(encoded);
   } catch (cause) {
-    throw new RepositoryError('corrupt', 'Practice settings JSON is invalid', { cause });
+    throw new RepositoryError("corrupt", "Practice settings JSON is invalid", {
+      cause,
+    });
   }
 
-  if (!isRecord(value)) throw new RepositoryError('corrupt', 'Practice settings are invalid');
+  if (!isRecord(value))
+    throw new RepositoryError("corrupt", "Practice settings are invalid");
   const repeatCount = value.repeatCount;
   if (
     !Number.isInteger(value.countInBars) ||
-    !(repeatCount === 'infinite' || (Number.isInteger(repeatCount) && Number(repeatCount) > 0)) ||
+    !(
+      repeatCount === "infinite" ||
+      (Number.isInteger(repeatCount) && Number(repeatCount) > 0)
+    ) ||
     !isBoolean(value.voiceCountEnabled) ||
     !isBoolean(value.rhythmVoiceEnabled) ||
     !isBoolean(value.clickEnabled) ||
@@ -136,50 +142,55 @@ function parsePracticeSettings(encoded: string): PracticeSettings {
     !isFiniteNumber(value.targetBpm) ||
     !isFiniteNumber(value.bpmStep)
   ) {
-    throw new RepositoryError('corrupt', 'Practice settings are invalid');
+    throw new RepositoryError("corrupt", "Practice settings are invalid");
   }
 
   return {
     countInBars: Number(value.countInBars),
-    repeatCount: repeatCount === 'infinite' ? repeatCount : Number(repeatCount),
+    repeatCount: repeatCount === "infinite" ? repeatCount : Number(repeatCount),
     voiceCountEnabled: value.voiceCountEnabled,
     rhythmVoiceEnabled: value.rhythmVoiceEnabled,
     clickEnabled: value.clickEnabled,
     percussionEnabled: value.percussionEnabled,
     startBpm: value.startBpm,
     targetBpm: value.targetBpm,
-    bpmStep: value.bpmStep
+    bpmStep: value.bpmStep,
   };
 }
 
 function parseCountMode(value: string): CountMode {
-  if (value === 'number' || value === 'rhythm' || value === 'both' || value === 'click') {
+  if (
+    value === "number" ||
+    value === "rhythm" ||
+    value === "both" ||
+    value === "click"
+  ) {
     return value;
   }
-  throw new RepositoryError('corrupt', `Invalid count mode: ${value}`);
+  throw new RepositoryError("corrupt", `Invalid count mode: ${value}`);
 }
 
 function parseInstrumentMode(value: string): InstrumentMode {
-  if (value === 'melodic' || value === 'percussion') return value;
-  throw new RepositoryError('corrupt', `Invalid instrument mode: ${value}`);
+  if (value === "melodic" || value === "percussion") return value;
+  throw new RepositoryError("corrupt", `Invalid instrument mode: ${value}`);
 }
 
 function parseEventType(value: string): RhythmEventType {
-  if (value === 'note' || value === 'rest') return value;
-  throw new RepositoryError('corrupt', `Invalid rhythm event type: ${value}`);
+  if (value === "note" || value === "rest") return value;
+  throw new RepositoryError("corrupt", `Invalid rhythm event type: ${value}`);
 }
 
 function parsePercussionSound(value: string): PercussionSound {
   if (
-    value === 'stick' ||
-    value === 'clap' ||
-    value === 'cowbell' ||
-    value === 'kick' ||
-    value === 'woodblock'
+    value === "stick" ||
+    value === "clap" ||
+    value === "cowbell" ||
+    value === "kick" ||
+    value === "woodblock"
   ) {
     return value;
   }
-  throw new RepositoryError('corrupt', `Invalid percussion sound: ${value}`);
+  throw new RepositoryError("corrupt", `Invalid percussion sound: ${value}`);
 }
 
 function mapEvent(row: RhythmEventRow): RhythmEvent {
@@ -189,29 +200,45 @@ function mapEvent(row: RhythmEventRow): RhythmEvent {
     durationTicks: row.duration_ticks,
     startTick: row.start_tick,
     accent: row.accent === 1,
-    percussionSound: parsePercussionSound(row.percussion_sound)
+    percussionSound: parsePercussionSound(row.percussion_sound),
   };
   return row.voice_syllable === null
     ? baseEvent
     : { ...baseEvent, voiceSyllable: row.voice_syllable };
 }
 
-function mapCard(row: CardRow, eventRows: readonly RhythmEventRow[]): MeasureCard {
+function mapCard(
+  row: CardRow,
+  eventRows: readonly RhythmEventRow[],
+): MeasureCard {
   const timeSignature = createTimeSignature(row.numerator, row.denominator);
   if (
     row.ticks_per_beat !== timeSignature.ticksPerBeat ||
     row.total_measure_ticks !== timeSignature.totalMeasureTicks
   ) {
-    throw new RepositoryError('corrupt', `Stored tick values are invalid for card ${row.id}`);
+    throw new RepositoryError(
+      "corrupt",
+      `Stored tick values are invalid for card ${row.id}`,
+    );
   }
   if (!Number.isInteger(row.bpm) || row.bpm < 30 || row.bpm > 300) {
-    throw new RepositoryError('corrupt', `Stored BPM is invalid for card ${row.id}`);
+    throw new RepositoryError(
+      "corrupt",
+      `Stored BPM is invalid for card ${row.id}`,
+    );
   }
 
   const rhythmEvents = eventRows.map(mapEvent);
   const validation = validateMeasure(rhythmEvents, timeSignature);
-  if (validation.status === 'invalid' || validation.status === 'overflow' || validation.status === 'overlap') {
-    throw new RepositoryError('corrupt', `Stored rhythm is invalid for card ${row.id}`);
+  if (
+    validation.status === "invalid" ||
+    validation.status === "overflow" ||
+    validation.status === "overlap"
+  ) {
+    throw new RepositoryError(
+      "corrupt",
+      `Stored rhythm is invalid for card ${row.id}`,
+    );
   }
 
   return {
@@ -225,7 +252,7 @@ function mapCard(row: CardRow, eventRows: readonly RhythmEventRow[]): MeasureCar
     instrumentMode: parseInstrumentMode(row.instrument_mode),
     practiceSettings: parsePracticeSettings(row.practice_settings_json),
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
   };
 }
 
@@ -233,9 +260,9 @@ function mapStorageError(cause: unknown): RepositoryError {
   if (cause instanceof RepositoryError) return cause;
   const message = cause instanceof Error ? cause.message : String(cause);
   if (/SQLITE_FULL|database or disk is full/i.test(message)) {
-    return new RepositoryError('full', 'Device storage is full', { cause });
+    return new RepositoryError("full", "Device storage is full", { cause });
   }
-  return new RepositoryError('unknown', 'SQLite operation failed', { cause });
+  return new RepositoryError("unknown", "SQLite operation failed", { cause });
 }
 
 export class SqliteMeasureCardRepository implements MeasureCardRepository {
@@ -251,7 +278,10 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async list(): Promise<readonly MeasureCard[]> {
     try {
-      const rows = await this.database.getAllAsync<CardRow>(`${SELECT_CARDS} ORDER BY updated_at DESC`, []);
+      const rows = await this.database.getAllAsync<CardRow>(
+        `${SELECT_CARDS} ORDER BY updated_at DESC`,
+        [],
+      );
       return await Promise.all(rows.map((row) => this.mapRowWithEvents(row)));
     } catch (cause) {
       throw mapStorageError(cause);
@@ -260,7 +290,10 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async getById(id: string): Promise<MeasureCard | null> {
     try {
-      const row = await this.database.getFirstAsync<CardRow>(`${SELECT_CARDS} WHERE id = ?`, [id]);
+      const row = await this.database.getFirstAsync<CardRow>(
+        `${SELECT_CARDS} WHERE id = ?`,
+        [id],
+      );
       return row ? await this.mapRowWithEvents(row) : null;
     } catch (cause) {
       throw mapStorageError(cause);
@@ -301,10 +334,13 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
             card.instrumentMode,
             JSON.stringify(card.practiceSettings),
             card.createdAt,
-            card.updatedAt
-          ]
+            card.updatedAt,
+          ],
         );
-        await transaction.runAsync('DELETE FROM rhythm_events WHERE measure_card_id = ?', [card.id]);
+        await transaction.runAsync(
+          "DELETE FROM rhythm_events WHERE measure_card_id = ?",
+          [card.id],
+        );
 
         for (const [position, event] of card.rhythmEvents.entries()) {
           await transaction.runAsync(
@@ -321,8 +357,8 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
               event.accent ? 1 : 0,
               event.percussionSound,
               event.voiceSyllable ?? null,
-              position
-            ]
+              position,
+            ],
           );
         }
       });
@@ -333,7 +369,10 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async remove(id: string): Promise<boolean> {
     try {
-      const result = await this.database.runAsync('DELETE FROM measure_cards WHERE id = ?', [id]);
+      const result = await this.database.runAsync(
+        "DELETE FROM measure_cards WHERE id = ?",
+        [id],
+      );
       return result.changes > 0;
     } catch (cause) {
       throw mapStorageError(cause);
@@ -341,7 +380,10 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
   }
 
   private async mapRowWithEvents(row: CardRow): Promise<MeasureCard> {
-    const eventRows = await this.database.getAllAsync<RhythmEventRow>(SELECT_EVENTS, [row.id]);
+    const eventRows = await this.database.getAllAsync<RhythmEventRow>(
+      SELECT_EVENTS,
+      [row.id],
+    );
     return mapCard(row, eventRows);
   }
 }

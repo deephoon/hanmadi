@@ -3,26 +3,30 @@ import type {
   MetronomeConfig,
   PitchSample,
   PlaybackState,
-  TunerConfig
-} from '@hanmadi/audio-contracts';
+  TunerConfig,
+} from "@hanmadi/audio-contracts";
 
-import NativeMetronomeModule from '../specs/NativeMetronome';
-import NativeTunerModule from '../specs/NativeTuner';
-import type { NativeAudioBindings } from './createNativeAudioAdapters';
+import NativeMetronomeModule from "../specs/NativeMetronome";
+import NativeTunerModule from "../specs/NativeTuner";
+import type { NativeAudioBindings } from "./createNativeAudioAdapters";
 
-const playbackStatuses = new Set<PlaybackState['status']>([
-  'unprepared',
-  'ready',
-  'playing',
-  'paused',
-  'stopped',
-  'suspended',
-  'error'
+const playbackStatuses = new Set<PlaybackState["status"]>([
+  "unprepared",
+  "ready",
+  "playing",
+  "paused",
+  "stopped",
+  "suspended",
+  "error",
 ]);
 
-function toPlaybackState(payload: Awaited<ReturnType<NonNullable<typeof NativeMetronomeModule>['getPlaybackState']>>): PlaybackState {
-  if (!playbackStatuses.has(payload.status as PlaybackState['status'])) {
-    return { status: 'error', errorCode: 'invalid-native-playback-state' };
+function toPlaybackState(
+  payload: Awaited<
+    ReturnType<NonNullable<typeof NativeMetronomeModule>["getPlaybackState"]>
+  >,
+): PlaybackState {
+  if (!playbackStatuses.has(payload.status as PlaybackState["status"])) {
+    return { status: "error", errorCode: "invalid-native-playback-state" };
   }
 
   return payload as PlaybackState;
@@ -41,9 +45,12 @@ export function loadNativeAudioBindings(): NativeAudioBindings {
           resume: () => metronomeModule.resume(),
           stop: () => metronomeModule.stop(),
           updateBpm: (bpm) => metronomeModule.updateBpm(bpm),
-          updatePattern: (config: MetronomeConfig) => metronomeModule.updatePattern(config),
-          getPlaybackState: async () => toPlaybackState(await metronomeModule.getPlaybackState()),
-          onBeat: (listener) => metronomeModule.onBeat((event) => listener(event as BeatEvent))
+          updatePattern: (config: MetronomeConfig) =>
+            metronomeModule.updatePattern(config),
+          getPlaybackState: async () =>
+            toPlaybackState(await metronomeModule.getPlaybackState()),
+          onBeat: (listener) =>
+            metronomeModule.onBeat((event) => listener(event as BeatEvent)),
         }
       : null,
     tuner: tunerModule
@@ -52,8 +59,9 @@ export function loadNativeAudioBindings(): NativeAudioBindings {
           start: (config: TunerConfig) => tunerModule.start(config),
           stop: () => tunerModule.stop(),
           setReferenceFrequency: (hz) => tunerModule.setReferenceFrequency(hz),
-          onPitch: (listener) => tunerModule.onPitch((sample) => listener(sample as PitchSample))
+          onPitch: (listener) =>
+            tunerModule.onPitch((sample) => listener(sample as PitchSample)),
         }
-      : null
+      : null,
   };
 }

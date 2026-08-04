@@ -1,10 +1,10 @@
-import type { TurboModule } from 'react-native';
-import { TurboModuleRegistry } from 'react-native';
+import type { TurboModule } from "react-native";
+import { TurboModuleRegistry } from "react-native";
 import type {
   Double,
   EventEmitter,
-  Int32
-} from 'react-native/Libraries/Types/CodegenTypes';
+  Int32,
+} from "react-native/Libraries/Types/CodegenTypes";
 
 export type NativeMetronomeConfig = {
   bpm: Double;
@@ -44,4 +44,4 @@ export interface Spec extends TurboModule {
   readonly onBeat: EventEmitter<NativeBeatEvent>;
 }
 
-export default TurboModuleRegistry.get<Spec>('HanmadiMetronome');
+export default TurboModuleRegistry.get<Spec>("HanmadiMetronome");

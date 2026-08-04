@@ -3,40 +3,51 @@ import type {
   RhythmEditFailureReason,
   RhythmEditResult,
   RhythmEvent,
-  TimeSignature
-} from './types';
-import { validateMeasure } from './validation';
+  TimeSignature,
+} from "./types";
+import { validateMeasure } from "./validation";
 
 const STANDARD_REST_TICKS = [960, 480, 240, 120, 60] as const;
 
-export function normalizeRhythmEvents(events: readonly RhythmEvent[]): readonly RhythmEvent[] {
+export function normalizeRhythmEvents(
+  events: readonly RhythmEvent[],
+): readonly RhythmEvent[] {
   return events
     .map((event) => ({ ...event }))
-    .sort((left, right) => left.startTick - right.startTick || left.id.localeCompare(right.id));
+    .sort(
+      (left, right) =>
+        left.startTick - right.startTick || left.id.localeCompare(right.id),
+    );
 }
 
-function failureReasonFromStatus(status: MeasureValidationStatus): RhythmEditFailureReason {
-  if (status === 'overflow') return 'overflow';
-  if (status === 'overlap') return 'overlap';
-  return 'invalid';
+function failureReasonFromStatus(
+  status: MeasureValidationStatus,
+): RhythmEditFailureReason {
+  if (status === "overflow") return "overflow";
+  if (status === "overlap") return "overlap";
+  return "invalid";
 }
 
 function acceptCandidate(
   original: readonly RhythmEvent[],
   candidate: readonly RhythmEvent[],
-  timeSignature: TimeSignature
+  timeSignature: TimeSignature,
 ): RhythmEditResult {
   const validation = validateMeasure(candidate, timeSignature);
-  if (validation.status === 'valid' || validation.status === 'incomplete') {
+  if (validation.status === "valid" || validation.status === "incomplete") {
     return { ok: true, events: normalizeRhythmEvents(candidate) };
   }
-  return { ok: false, reason: failureReasonFromStatus(validation.status), events: original };
+  return {
+    ok: false,
+    reason: failureReasonFromStatus(validation.status),
+    events: original,
+  };
 }
 
 export function insertRhythmEvent(
   events: readonly RhythmEvent[],
   event: RhythmEvent,
-  timeSignature: TimeSignature
+  timeSignature: TimeSignature,
 ): RhythmEditResult {
   return acceptCandidate(events, [...events, event], timeSignature);
 }
@@ -45,14 +56,14 @@ export function moveRhythmEvent(
   events: readonly RhythmEvent[],
   eventId: string,
   startTick: number,
-  timeSignature: TimeSignature
+  timeSignature: TimeSignature,
 ): RhythmEditResult {
   if (!events.some(({ id }) => id === eventId)) {
-    return { ok: false, reason: 'not-found', events };
+    return { ok: false, reason: "not-found", events };
   }
 
   const candidate = events.map((event) =>
-    event.id === eventId ? { ...event, startTick } : event
+    event.id === eventId ? { ...event, startTick } : event,
   );
   return acceptCandidate(events, candidate, timeSignature);
 }
@@ -61,14 +72,14 @@ export function resizeRhythmEvent(
   events: readonly RhythmEvent[],
   eventId: string,
   durationTicks: number,
-  timeSignature: TimeSignature
+  timeSignature: TimeSignature,
 ): RhythmEditResult {
   if (!events.some(({ id }) => id === eventId)) {
-    return { ok: false, reason: 'not-found', events };
+    return { ok: false, reason: "not-found", events };
   }
 
   const candidate = events.map((event) =>
-    event.id === eventId ? { ...event, durationTicks } : event
+    event.id === eventId ? { ...event, durationTicks } : event,
   );
   return acceptCandidate(events, candidate, timeSignature);
 }
@@ -76,7 +87,7 @@ export function resizeRhythmEvent(
 function createUniqueRestId(
   existingIds: ReadonlySet<string>,
   startTick: number,
-  durationTicks: number
+  durationTicks: number,
 ): string {
   const baseId = `rest-${startTick}-${durationTicks}`;
   if (!existingIds.has(baseId)) return baseId;
@@ -89,24 +100,26 @@ function createUniqueRestId(
 function createRestsForGap(
   startTick: number,
   gapTicks: number,
-  existingIds: Set<string>
+  existingIds: Set<string>,
 ): RhythmEvent[] {
   const rests: RhythmEvent[] = [];
   let cursor = startTick;
   let remaining = gapTicks;
 
   while (remaining > 0) {
-    const standardDuration = STANDARD_REST_TICKS.find((duration) => duration <= remaining);
+    const standardDuration = STANDARD_REST_TICKS.find(
+      (duration) => duration <= remaining,
+    );
     const durationTicks = standardDuration ?? remaining;
     const id = createUniqueRestId(existingIds, cursor, durationTicks);
     existingIds.add(id);
     rests.push({
       id,
-      type: 'rest',
+      type: "rest",
       durationTicks,
       startTick: cursor,
       accent: false,
-      percussionSound: 'stick'
+      percussionSound: "stick",
     });
     cursor += durationTicks;
     remaining -= durationTicks;
@@ -117,18 +130,21 @@ function createRestsForGap(
 
 export function fillRemainingWithRest(
   events: readonly RhythmEvent[],
-  timeSignature: TimeSignature
+  timeSignature: TimeSignature,
 ): RhythmEditResult {
   const sourceValidation = validateMeasure(events, timeSignature);
-  if (sourceValidation.status !== 'valid' && sourceValidation.status !== 'incomplete') {
+  if (
+    sourceValidation.status !== "valid" &&
+    sourceValidation.status !== "incomplete"
+  ) {
     return {
       ok: false,
       reason: failureReasonFromStatus(sourceValidation.status),
-      events
+      events,
     };
   }
 
-  if (sourceValidation.status === 'valid') {
+  if (sourceValidation.status === "valid") {
     return { ok: true, events: normalizeRhythmEvents(events) };
   }
 
@@ -139,7 +155,9 @@ export function fillRemainingWithRest(
 
   for (const event of sortedEvents) {
     if (event.startTick > cursor) {
-      rests.push(...createRestsForGap(cursor, event.startTick - cursor, existingIds));
+      rests.push(
+        ...createRestsForGap(cursor, event.startTick - cursor, existingIds),
+      );
     }
     cursor = event.startTick + event.durationTicks;
   }
@@ -149,11 +167,10 @@ export function fillRemainingWithRest(
       ...createRestsForGap(
         cursor,
         timeSignature.totalMeasureTicks - cursor,
-        existingIds
-      )
+        existingIds,
+      ),
     );
   }
 
   return acceptCandidate(events, [...events, ...rests], timeSignature);
 }
-

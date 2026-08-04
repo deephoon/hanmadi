@@ -1,4 +1,4 @@
-import type { PitchListener, Subscription, TunerConfig } from './types';
+import type { PitchListener, Subscription, TunerConfig } from "./types";
 
 export interface NativeTuner {
   prepare(): Promise<void>;
@@ -7,4 +7,3 @@ export interface NativeTuner {
   setReferenceFrequency(hz: number): void;
   addPitchListener(listener: PitchListener): Subscription;
 }
-

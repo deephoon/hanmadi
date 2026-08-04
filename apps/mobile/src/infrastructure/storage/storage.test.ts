@@ -1,37 +1,37 @@
-import { createTimeSignature, type MeasureCard } from '@hanmadi/domain';
-import type { SQLiteDatabase } from 'expo-sqlite';
-import { describe, expect, it } from 'vitest';
+import { createTimeSignature, type MeasureCard } from "@hanmadi/domain";
+import type { SQLiteDatabase } from "expo-sqlite";
+import { describe, expect, it } from "vitest";
 
-import { SqliteMeasureCardRepository } from './SqliteMeasureCardRepository';
+import { SqliteMeasureCardRepository } from "./SqliteMeasureCardRepository";
 
 function createCard(): MeasureCard {
   return {
-    id: 'card-sqlite',
-    title: '저장 테스트',
-    croppedImageUri: 'file:///cards/sqlite.png',
+    id: "card-sqlite",
+    title: "저장 테스트",
+    croppedImageUri: "file:///cards/sqlite.png",
     bpm: 88,
     timeSignature: createTimeSignature(4, 4),
-    countMode: 'both',
+    countMode: "both",
     rhythmEvents: [
       {
-        id: 'event-1',
-        type: 'note',
+        id: "event-1",
+        type: "note",
         durationTicks: 240,
         startTick: 0,
         accent: true,
-        percussionSound: 'woodblock',
-        voiceSyllable: '타'
+        percussionSound: "woodblock",
+        voiceSyllable: "타",
       },
       {
-        id: 'event-2',
-        type: 'rest',
+        id: "event-2",
+        type: "rest",
         durationTicks: 720,
         startTick: 240,
         accent: false,
-        percussionSound: 'stick'
-      }
+        percussionSound: "stick",
+      },
     ],
-    instrumentMode: 'percussion',
+    instrumentMode: "percussion",
     practiceSettings: {
       countInBars: 1,
       repeatCount: 4,
@@ -41,14 +41,17 @@ function createCard(): MeasureCard {
       percussionEnabled: true,
       startBpm: 72,
       targetBpm: 88,
-      bpmStep: 4
+      bpmStep: 4,
     },
-    createdAt: '2026-08-04T01:00:00.000Z',
-    updatedAt: '2026-08-04T02:00:00.000Z'
+    createdAt: "2026-08-04T01:00:00.000Z",
+    updatedAt: "2026-08-04T02:00:00.000Z",
   };
 }
 
-type RecordedRun = { readonly source: string; readonly params: readonly unknown[] };
+type RecordedRun = {
+  readonly source: string;
+  readonly params: readonly unknown[];
+};
 
 class RecordingDatabase {
   readonly executed: string[] = [];
@@ -61,56 +64,71 @@ class RecordingDatabase {
     this.executed.push(source);
   }
 
-  async runAsync(source: string, params: readonly unknown[]): Promise<{ changes: number }> {
+  async runAsync(
+    source: string,
+    params: readonly unknown[],
+  ): Promise<{ changes: number }> {
     this.runs.push({ source, params });
     return { changes: 1 };
   }
 
   async getFirstAsync<T>(source: string): Promise<T | null> {
-    if (!source.includes('measure_cards')) return null;
+    if (!source.includes("measure_cards")) return null;
     return this.cardRow as T | null;
   }
 
   async getAllAsync<T>(source: string): Promise<T[]> {
-    if (!source.includes('rhythm_events')) return [];
+    if (!source.includes("rhythm_events")) return [];
     return this.eventRows as T[];
   }
 
-  async withExclusiveTransactionAsync(task: (transaction: SQLiteDatabase) => Promise<void>) {
+  async withExclusiveTransactionAsync(
+    task: (transaction: SQLiteDatabase) => Promise<void>,
+  ) {
     this.transactionCount += 1;
     await task(this as unknown as SQLiteDatabase);
   }
 }
 
-describe('SqliteMeasureCardRepository', () => {
-  it('creates versioned normalized storage tables', async () => {
+describe("SqliteMeasureCardRepository", () => {
+  it("creates versioned normalized storage tables", async () => {
     const database = new RecordingDatabase();
-    const repository = new SqliteMeasureCardRepository(database as unknown as SQLiteDatabase);
+    const repository = new SqliteMeasureCardRepository(
+      database as unknown as SQLiteDatabase,
+    );
 
     await repository.initialize();
 
     expect(database.executed).toHaveLength(1);
-    expect(database.executed[0]).toContain('CREATE TABLE IF NOT EXISTS schema_migrations');
-    expect(database.executed[0]).toContain('CREATE TABLE IF NOT EXISTS measure_cards');
-    expect(database.executed[0]).toContain('CREATE TABLE IF NOT EXISTS rhythm_events');
-    expect(database.executed[0]).toContain('FOREIGN KEY (measure_card_id)');
+    expect(database.executed[0]).toContain(
+      "CREATE TABLE IF NOT EXISTS schema_migrations",
+    );
+    expect(database.executed[0]).toContain(
+      "CREATE TABLE IF NOT EXISTS measure_cards",
+    );
+    expect(database.executed[0]).toContain(
+      "CREATE TABLE IF NOT EXISTS rhythm_events",
+    );
+    expect(database.executed[0]).toContain("FOREIGN KEY (measure_card_id)");
   });
 
-  it('saves the card and all events in one exclusive transaction', async () => {
+  it("saves the card and all events in one exclusive transaction", async () => {
     const database = new RecordingDatabase();
-    const repository = new SqliteMeasureCardRepository(database as unknown as SQLiteDatabase);
+    const repository = new SqliteMeasureCardRepository(
+      database as unknown as SQLiteDatabase,
+    );
 
     await repository.save(createCard());
 
     expect(database.transactionCount).toBe(1);
     expect(database.runs).toHaveLength(4);
-    expect(database.runs[0]?.source).toContain('INSERT INTO measure_cards');
-    expect(database.runs[1]?.source).toContain('DELETE FROM rhythm_events');
-    expect(database.runs[2]?.source).toContain('INSERT INTO rhythm_events');
-    expect(database.runs[3]?.source).toContain('INSERT INTO rhythm_events');
+    expect(database.runs[0]?.source).toContain("INSERT INTO measure_cards");
+    expect(database.runs[1]?.source).toContain("DELETE FROM rhythm_events");
+    expect(database.runs[2]?.source).toContain("INSERT INTO rhythm_events");
+    expect(database.runs[3]?.source).toContain("INSERT INTO rhythm_events");
   });
 
-  it('maps normalized SQLite rows back to a validated card', async () => {
+  it("maps normalized SQLite rows back to a validated card", async () => {
     const database = new RecordingDatabase();
     const card = createCard();
     database.cardRow = {
@@ -126,7 +144,7 @@ describe('SqliteMeasureCardRepository', () => {
       instrument_mode: card.instrumentMode,
       practice_settings_json: JSON.stringify(card.practiceSettings),
       created_at: card.createdAt,
-      updated_at: card.updatedAt
+      updated_at: card.updatedAt,
     };
     database.eventRows = card.rhythmEvents.map((event, position) => ({
       id: event.id,
@@ -136,9 +154,11 @@ describe('SqliteMeasureCardRepository', () => {
       accent: event.accent ? 1 : 0,
       percussion_sound: event.percussionSound,
       voice_syllable: event.voiceSyllable ?? null,
-      position
+      position,
     }));
-    const repository = new SqliteMeasureCardRepository(database as unknown as SQLiteDatabase);
+    const repository = new SqliteMeasureCardRepository(
+      database as unknown as SQLiteDatabase,
+    );
 
     await expect(repository.getById(card.id)).resolves.toEqual(card);
   });

@@ -5,4 +5,3 @@ export interface SettingsStore {
   set(key: string, value: SettingValue): void;
   remove(key: string): boolean;
 }
-

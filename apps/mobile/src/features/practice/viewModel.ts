@@ -6,7 +6,7 @@ export type PracticeCardSummary = {
 };
 
 export type PracticeHomeViewModel = {
-  readonly status: 'loading' | 'empty' | 'ready' | 'error';
+  readonly status: "loading" | "empty" | "ready" | "error";
   readonly message: string | null;
   readonly recentCards: readonly PracticeCardSummary[];
   startCapture(): void;
@@ -18,17 +18,18 @@ export type PracticeHomeViewModel = {
 const noOp = () => undefined;
 
 export function createPracticeHomePreviewViewModel(
-  overrides: Partial<PracticeHomeViewModel> = {}
+  overrides: Partial<PracticeHomeViewModel> = {},
 ): PracticeHomeViewModel {
   return {
-    status: 'ready',
+    status: "ready",
     message: null,
-    recentCards: [{ id: 'preview-card', title: '첫 마디', bpm: 80, meterLabel: '4/4' }],
+    recentCards: [
+      { id: "preview-card", title: "첫 마디", bpm: 80, meterLabel: "4/4" },
+    ],
     startCapture: noOp,
     openLibrary: noOp,
     openSettings: noOp,
     openCard: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-

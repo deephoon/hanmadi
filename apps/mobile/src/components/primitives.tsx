@@ -1,12 +1,16 @@
-import type { PropsWithChildren } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { PropsWithChildren } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 type ScreenScaffoldProps = PropsWithChildren<{
   readonly title: string;
   readonly description?: string;
 }>;
 
-export function ScreenScaffold({ title, description, children }: ScreenScaffoldProps) {
+export function ScreenScaffold({
+  title,
+  description,
+  children,
+}: ScreenScaffoldProps) {
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Text accessibilityRole="header" style={styles.title}>
@@ -29,7 +33,7 @@ export function ActionButton({
   label,
   onPress,
   isDisabled = false,
-  accessibilityHint
+  accessibilityHint,
 }: ActionButtonProps) {
   return (
     <Pressable
@@ -47,12 +51,15 @@ export function ActionButton({
 
 type StateMessageProps = {
   readonly message: string;
-  readonly status?: 'info' | 'success' | 'warning' | 'error';
+  readonly status?: "info" | "success" | "warning" | "error";
 };
 
-export function StateMessage({ message, status = 'info' }: StateMessageProps) {
+export function StateMessage({ message, status = "info" }: StateMessageProps) {
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole={status === 'error' ? 'alert' : 'text'}>
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole={status === "error" ? "alert" : "text"}
+    >
       <Text>{message}</Text>
     </View>
   );
@@ -60,21 +67,20 @@ export function StateMessage({ message, status = 'info' }: StateMessageProps) {
 
 const styles = StyleSheet.create({
   action: {
-    justifyContent: 'center',
+    justifyContent: "center",
     minHeight: 48,
     paddingHorizontal: 16,
-    paddingVertical: 12
+    paddingVertical: 12,
   },
   content: {
-    gap: 12
+    gap: 12,
   },
   screen: {
     gap: 16,
-    padding: 20
+    padding: 20,
   },
   title: {
     fontSize: 24,
-    fontWeight: '600'
-  }
+    fontWeight: "600",
+  },
 });
-

@@ -1,4 +1,4 @@
-import type { CountMode } from '@hanmadi/domain';
+import type { CountMode } from "@hanmadi/domain";
 
 export type MeasureSetupViewModel = {
   readonly title: string;
@@ -17,13 +17,13 @@ export type MeasureSetupViewModel = {
 const noOp = () => undefined;
 
 export function createMeasureSetupPreviewViewModel(
-  overrides: Partial<MeasureSetupViewModel> = {}
+  overrides: Partial<MeasureSetupViewModel> = {},
 ): MeasureSetupViewModel {
   return {
-    title: '새 마디',
+    title: "새 마디",
     bpm: 80,
-    meterLabel: '4/4',
-    countMode: 'number',
+    meterLabel: "4/4",
+    countMode: "number",
     errorMessage: null,
     decrementBpm: noOp,
     incrementBpm: noOp,
@@ -31,7 +31,6 @@ export function createMeasureSetupPreviewViewModel(
     selectSixEight: noOp,
     selectCountMode: noOp,
     continueToEditor: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-

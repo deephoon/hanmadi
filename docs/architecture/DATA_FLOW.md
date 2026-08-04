@@ -58,16 +58,15 @@ The repository validates input, begins a transaction, upserts the card row, repl
 
 ## Error Flows
 
-| Error | State owner | Recovery |
-| --- | --- | --- |
-| Camera denied | permission store | open settings or choose gallery if available |
-| Microphone denied | permission store | open settings; metronome remains usable |
-| Crop failed | capture flow | retry crop or choose another image |
-| Measure overflow | editor domain result | reject operation and preserve events |
-| Measure incomplete | editor domain result | continue editing or fill gaps with rests |
-| Audio initialization failed | playback store | stop state and retry prepare |
-| Output device changed | interruption store | native engine reconfigures or reports suspended |
-| Phone/Siri/other audio | interruption store | suspend, then explicit or policy-based resume |
-| Tuner confidence low | tuner store | show hold/volume/noise guidance |
-| Storage full | repository error | preserve draft and ask user to free space |
-
+| Error                       | State owner          | Recovery                                        |
+| --------------------------- | -------------------- | ----------------------------------------------- |
+| Camera denied               | permission store     | open settings or choose gallery if available    |
+| Microphone denied           | permission store     | open settings; metronome remains usable         |
+| Crop failed                 | capture flow         | retry crop or choose another image              |
+| Measure overflow            | editor domain result | reject operation and preserve events            |
+| Measure incomplete          | editor domain result | continue editing or fill gaps with rests        |
+| Audio initialization failed | playback store       | stop state and retry prepare                    |
+| Output device changed       | interruption store   | native engine reconfigures or reports suspended |
+| Phone/Siri/other audio      | interruption store   | suspend, then explicit or policy-based resume   |
+| Tuner confidence low        | tuner store          | show hold/volume/noise guidance                 |
+| Storage full                | repository error     | preserve draft and ask user to free space       |

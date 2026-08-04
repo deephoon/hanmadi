@@ -129,4 +129,3 @@ export type DesignTokens = {
   readonly touchTarget: TouchTargetTokens;
   readonly zIndex: ZIndexTokens;
 };
-

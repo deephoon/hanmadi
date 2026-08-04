@@ -16,15 +16,14 @@ export type PracticeStackParamList = {
 };
 
 export const PRACTICE_ROUTE_NAMES = [
-  'PracticeHome',
-  'ScoreCapture',
-  'ScoreCrop',
-  'MeasureSetup',
-  'RhythmEditor',
-  'PracticePlayer',
-  'MeasureLibrary',
-  'Settings'
+  "PracticeHome",
+  "ScoreCapture",
+  "ScoreCrop",
+  "MeasureSetup",
+  "RhythmEditor",
+  "PracticePlayer",
+  "MeasureLibrary",
+  "Settings",
 ] as const satisfies readonly (keyof PracticeStackParamList)[];
 
 export type PracticeRouteName = (typeof PRACTICE_ROUTE_NAMES)[number];
-

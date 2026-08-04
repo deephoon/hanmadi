@@ -26,4 +26,3 @@ Use `react-native-mmkv` only for small preferences such as last BPM, default cou
 - Storage-full failures must leave the editor draft intact.
 - Image deletion and card deletion must be coordinated without deleting unknown user files.
 - Schema and migration changes require an ADR or an accepted amendment to this ADR.
-

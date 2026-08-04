@@ -34,23 +34,23 @@ Theme implementations must provide light and dark color values. Interactive impl
 
 ## Component Contracts
 
-| Contract | Responsibility | Must not own |
-| --- | --- | --- |
-| `AppButtonProps` | labeled primary/secondary/destructive/quiet action | navigation or business validation |
-| `IconButtonProps` | accessible icon-only action | hidden unlabeled actions |
-| `BottomNavigationProps` | render and select root destinations | construct navigators |
-| `BottomSheetProps` | modal presentation and dismissal | feature state persistence |
-| `SegmentedControlProps` | choose one typed option | domain enum conversion |
-| `NumberStepperProps` | bounded numeric interaction | silently clamp invalid domain values |
-| `TempoDisplayProps` | show BPM | schedule or update audio directly |
-| `BeatIndicatorProps` | visualize native beat telemetry | generate the next beat |
-| `RhythmTokenProps` | render/select a note or rest token | mutate rhythm arrays |
-| `RhythmTimelineProps` | present token positions and emit user intent | validate collisions or capacity |
-| `StatusBannerProps` | show semantic status and optional recovery | decide recovery policy |
-| `PermissionStateProps` | explain and invoke permission recovery | request on render |
-| `EmptyStateProps` | empty collection/action presentation | query repositories |
-| `ErrorStateProps` | error and retry presentation | swallow errors |
-| `LoadingStateProps` | accessible progress presentation | start async work |
+| Contract                | Responsibility                                     | Must not own                         |
+| ----------------------- | -------------------------------------------------- | ------------------------------------ |
+| `AppButtonProps`        | labeled primary/secondary/destructive/quiet action | navigation or business validation    |
+| `IconButtonProps`       | accessible icon-only action                        | hidden unlabeled actions             |
+| `BottomNavigationProps` | render and select root destinations                | construct navigators                 |
+| `BottomSheetProps`      | modal presentation and dismissal                   | feature state persistence            |
+| `SegmentedControlProps` | choose one typed option                            | domain enum conversion               |
+| `NumberStepperProps`    | bounded numeric interaction                        | silently clamp invalid domain values |
+| `TempoDisplayProps`     | show BPM                                           | schedule or update audio directly    |
+| `BeatIndicatorProps`    | visualize native beat telemetry                    | generate the next beat               |
+| `RhythmTokenProps`      | render/select a note or rest token                 | mutate rhythm arrays                 |
+| `RhythmTimelineProps`   | present token positions and emit user intent       | validate collisions or capacity      |
+| `StatusBannerProps`     | show semantic status and optional recovery         | decide recovery policy               |
+| `PermissionStateProps`  | explain and invoke permission recovery             | request on render                    |
+| `EmptyStateProps`       | empty collection/action presentation               | query repositories                   |
+| `ErrorStateProps`       | error and retry presentation                       | swallow errors                       |
+| `LoadingStateProps`     | accessible progress presentation                   | start async work                     |
 
 ## Interaction and Accessibility
 

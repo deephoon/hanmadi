@@ -2,16 +2,16 @@ import {
   validateMeasure,
   type MeasureCard,
   type MeasureValidation,
-  type RhythmEvent
-} from '@hanmadi/domain';
-import { createStore } from 'zustand/vanilla';
+  type RhythmEvent,
+} from "@hanmadi/domain";
+import { createStore } from "zustand/vanilla";
 
 function cloneCard(card: MeasureCard): MeasureCard {
   return {
     ...card,
     timeSignature: { ...card.timeSignature },
     rhythmEvents: card.rhythmEvents.map((event) => ({ ...event })),
-    practiceSettings: { ...card.practiceSettings }
+    practiceSettings: { ...card.practiceSettings },
   };
 }
 
@@ -39,20 +39,23 @@ export function createRhythmEditorStore() {
         persistedBaseline: baseline,
         draft,
         validation: validateMeasure(draft.rhythmEvents, draft.timeSignature),
-        isDirty: false
+        isDirty: false,
       });
     },
     replaceEvents: (events) => {
       const draft = get().draft;
-      if (!draft) throw new Error('Editor draft is not open');
+      if (!draft) throw new Error("Editor draft is not open");
       const nextDraft: MeasureCard = {
         ...draft,
-        rhythmEvents: events.map((event) => ({ ...event }))
+        rhythmEvents: events.map((event) => ({ ...event })),
       };
       set({
         draft: nextDraft,
-        validation: validateMeasure(nextDraft.rhythmEvents, nextDraft.timeSignature),
-        isDirty: true
+        validation: validateMeasure(
+          nextDraft.rhythmEvents,
+          nextDraft.timeSignature,
+        ),
+        isDirty: true,
       });
     },
     markSaved: (card) => {
@@ -61,7 +64,7 @@ export function createRhythmEditorStore() {
         persistedBaseline: baseline,
         draft: cloneCard(card),
         validation: validateMeasure(card.rhythmEvents, card.timeSignature),
-        isDirty: false
+        isDirty: false,
       });
     },
     discard: () => {
@@ -74,9 +77,8 @@ export function createRhythmEditorStore() {
       set({
         draft,
         validation: validateMeasure(draft.rhythmEvents, draft.timeSignature),
-        isDirty: false
+        isDirty: false,
       });
-    }
+    },
   }));
 }
-

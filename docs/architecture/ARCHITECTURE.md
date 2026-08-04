@@ -50,4 +50,3 @@ The app composition root chooses production adapters in a native development/rel
 ## Success Boundary
 
 TypeScript mocks prove API and state behavior. They do not prove audio latency, accumulated timing error, microphone quality, image-crop quality, or background policy. Those claims require platform implementations and native/device evidence.
-

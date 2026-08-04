@@ -24,6 +24,7 @@
 ### Task 1: Reproducible Monorepo and Expo Environment
 
 **Files:**
+
 - Create: `.gitignore`
 - Create: `.nvmrc`
 - Create: `package.json`
@@ -41,6 +42,7 @@
 - Generate: `package-lock.json`
 
 **Interfaces:**
+
 - Consumes: Expo SDK 57 official blank TypeScript template versions.
 - Produces: root scripts `lint`, `typecheck`, `test`, `test:ui`, `build`, `prebuild`; workspace imports `@hanmadi/domain`, `@hanmadi/audio-contracts`, `@hanmadi/design-tokens`, and `@hanmadi/test-utils`.
 
@@ -86,6 +88,7 @@ git commit -m "chore(build): initialize Expo workspace"
 ### Task 2: Architecture Decisions and Product Documents
 
 **Files:**
+
 - Create: `docs/product/PRD.md`
 - Create: `docs/architecture/ARCHITECTURE.md`
 - Create: `docs/architecture/DATA_FLOW.md`
@@ -97,6 +100,7 @@ git commit -m "chore(build): initialize Expo workspace"
 - Create: `docs/adr/ADR-004-rhythm-tick-model.md`
 
 **Interfaces:**
+
 - Consumes: accepted foundation design and `concept.md`.
 - Produces: accepted framework, navigation, audio clock, storage, and tick-model decisions used by all code tasks.
 
@@ -123,6 +127,7 @@ git commit -m "docs(architecture): define mobile foundation decisions"
 ### Task 3: Tick-Based Rhythm Domain with TDD
 
 **Files:**
+
 - Create: `packages/domain/src/types.ts`
 - Create: `packages/domain/src/timeSignature.ts`
 - Create: `packages/domain/src/validation.ts`
@@ -134,22 +139,25 @@ git commit -m "docs(architecture): define mobile foundation decisions"
 - Create: `packages/domain/tsconfig.json`
 
 **Interfaces:**
+
 - Produces: `calculateMeasureCapacity`, `validateMeasure`, `calculateRemainingTicks`, `insertRhythmEvent`, `moveRhythmEvent`, `resizeRhythmEvent`, `fillRemainingWithRest`, `normalizeRhythmEvents`, `calculateBeatPositions`, and `calculateCountLabels`.
 - Produces: immutable `MeasureCard`, `RhythmEvent`, `TimeSignature`, `TuningProfile`, and `PracticeSettings` types.
 
 - [ ] **Step 1: Write failing tests for measure arithmetic and invalid signatures**
 
 ```ts
-it('returns 960 ticks for a 4/4 measure', () => {
+it("returns 960 ticks for a 4/4 measure", () => {
   expect(calculateMeasureCapacity({ numerator: 4, denominator: 4 })).toBe(960);
 });
 
-it('returns 720 ticks for a 6/8 measure', () => {
+it("returns 720 ticks for a 6/8 measure", () => {
   expect(calculateMeasureCapacity({ numerator: 6, denominator: 8 })).toBe(720);
 });
 
-it('rejects a denominator outside 2, 4, 8, or 16', () => {
-  expect(() => calculateMeasureCapacity({ numerator: 4, denominator: 3 })).toThrow();
+it("rejects a denominator outside 2, 4, 8, or 16", () => {
+  expect(() =>
+    calculateMeasureCapacity({ numerator: 4, denominator: 3 }),
+  ).toThrow();
 });
 ```
 
@@ -197,6 +205,7 @@ git commit -m "feat(domain): add tick-based rhythm model"
 ### Task 4: Native Audio and Tuner Contracts with Deterministic Mocks
 
 **Files:**
+
 - Create: `packages/audio-contracts/src/types.ts`
 - Create: `packages/audio-contracts/src/NativeMetronome.ts`
 - Create: `packages/audio-contracts/src/NativeTuner.ts`
@@ -208,6 +217,7 @@ git commit -m "feat(domain): add tick-based rhythm model"
 - Create: `packages/audio-contracts/tsconfig.json`
 
 **Interfaces:**
+
 - Produces: the requested `NativeMetronome` and `NativeTuner` APIs plus `PlaybackState`, `PitchSample`, `AudioInterruption`, and disposable `Subscription` contracts.
 - Produces: deterministic mocks controlled through explicit test methods, with no timers.
 
@@ -239,6 +249,7 @@ git commit -m "feat(audio): define native contracts and mocks"
 ### Task 5: Application State and Persistence Ports with TDD
 
 **Files:**
+
 - Create: `apps/mobile/src/application/flow/createPracticeFlowStore.ts`
 - Create: `apps/mobile/src/application/editor/createRhythmEditorStore.ts`
 - Create: `apps/mobile/src/application/playback/createPlaybackStore.ts`
@@ -255,6 +266,7 @@ git commit -m "feat(audio): define native contracts and mocks"
 - Test: `apps/mobile/src/infrastructure/storage/storage.test.ts`
 
 **Interfaces:**
+
 - Produces: independent stores for flow, editor, playback, tuner, permissions, and interruptions.
 - Produces: `MeasureCardRepository` methods `list`, `getById`, `save`, and `remove`; `SettingsStore` methods `get`, `set`, and `remove`.
 
@@ -294,6 +306,7 @@ git commit -m "feat(storage): isolate app state and repositories"
 ### Task 6: Design Token and Base Component Contracts
 
 **Files:**
+
 - Create: `packages/design-tokens/src/tokens.ts`
 - Create: `packages/design-tokens/src/components.ts`
 - Create: `packages/design-tokens/src/index.ts`
@@ -301,6 +314,7 @@ git commit -m "feat(storage): isolate app state and repositories"
 - Create: `docs/design/UI_CONTRACTS.md`
 
 **Interfaces:**
+
 - Produces token groups: `colors`, `typography`, `spacing`, `radius`, `shadow`, `motion`, `iconSize`, `touchTarget`, and `zIndex`.
 - Produces props for AppButton, IconButton, BottomNavigation, BottomSheet, SegmentedControl, NumberStepper, TempoDisplay, BeatIndicator, RhythmToken, RhythmTimeline, StatusBanner, PermissionState, EmptyState, ErrorState, and LoadingState.
 
@@ -323,6 +337,7 @@ git commit -m "feat(design-system): define replaceable UI contracts"
 ### Task 7: Typed Navigation, Screen Skeletons, and ViewModels
 
 **Files:**
+
 - Create: `apps/mobile/src/navigation/types.ts`
 - Create: `apps/mobile/src/navigation/RootNavigator.tsx`
 - Create: `apps/mobile/src/features/practice/PracticeHomeScreen.tsx`
@@ -341,6 +356,7 @@ git commit -m "feat(design-system): define replaceable UI contracts"
 - Test: `apps/mobile/src/features/screens.test.tsx`
 
 **Interfaces:**
+
 - Produces: three typed root tabs and a typed practice stack containing all ten requested screens.
 - Produces: screen ViewModels with explicit data, status, and action shapes.
 
@@ -372,6 +388,7 @@ git commit -m "feat(navigation): add typed MVP screen skeletons"
 ### Task 8: Turbo Module Specs and Explicit Native Implementation Status
 
 **Files:**
+
 - Create: `apps/mobile/src/native/specs/NativeMetronome.ts`
 - Create: `apps/mobile/src/native/specs/NativeTuner.ts`
 - Create: `apps/mobile/src/native/adapters/createNativeAudioAdapters.ts`
@@ -382,6 +399,7 @@ git commit -m "feat(navigation): add typed MVP screen skeletons"
 - Test: `apps/mobile/src/native/nativeAdapters.test.ts`
 
 **Interfaces:**
+
 - Consumes: `@hanmadi/audio-contracts` interfaces.
 - Produces: Codegen-compatible Turbo Module specs and an environment-selected adapter factory.
 
@@ -417,6 +435,7 @@ git commit -m "feat(native): scaffold Turbo audio boundaries"
 ### Task 9: CI, Preview, Handoff, and Review Boundaries
 
 **Files:**
+
 - Create: `.github/workflows/ci.yml`
 - Create: `.github/pull_request_template.md`
 - Create: `.github/CODEOWNERS`
@@ -428,6 +447,7 @@ git commit -m "feat(native): scaffold Turbo audio boundaries"
 - Create: `README.md` updates
 
 **Interfaces:**
+
 - Produces: mock preview command, ownership rules, required CI jobs, and exact Antigravity/Claude handoff boundaries.
 
 - [ ] **Step 1: Add CI jobs**
@@ -452,9 +472,11 @@ git commit -m "ci(workflow): add validation and handoff contracts"
 ### Task 10: Full Verification and Evidence
 
 **Files:**
+
 - Modify only files directly responsible for failures found by the commands below.
 
 **Interfaces:**
+
 - Consumes: every preceding deliverable.
 - Produces: fresh evidence for completion and a precise list of environment-blocked validations.
 

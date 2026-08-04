@@ -1,7 +1,8 @@
-import { createStore } from 'zustand/vanilla';
+import { createStore } from "zustand/vanilla";
 
-export type PermissionKind = 'camera' | 'microphone' | 'photoLibrary';
-export type PermissionStatus = 'unknown' | 'requesting' | 'granted' | 'denied' | 'blocked';
+export type PermissionKind = "camera" | "microphone" | "photoLibrary";
+export type PermissionStatus =
+  "unknown" | "requesting" | "granted" | "denied" | "blocked";
 
 export type PermissionValue = {
   readonly status: PermissionStatus;
@@ -18,24 +19,29 @@ export type PermissionStoreState = {
   reset(kind: PermissionKind): void;
 };
 
-const unknownPermission: PermissionValue = { status: 'unknown', canAskAgain: true };
+const unknownPermission: PermissionValue = {
+  status: "unknown",
+  canAskAgain: true,
+};
 
 export function createPermissionStore() {
   return createStore<PermissionStoreState>()((set) => {
-    const update = (kind: PermissionKind, value: PermissionValue) => set({ [kind]: value });
+    const update = (kind: PermissionKind, value: PermissionValue) =>
+      set({ [kind]: value });
     return {
       camera: unknownPermission,
       microphone: unknownPermission,
       photoLibrary: unknownPermission,
-      beginRequest: (kind) => update(kind, { status: 'requesting', canAskAgain: true }),
-      setGranted: (kind) => update(kind, { status: 'granted', canAskAgain: true }),
+      beginRequest: (kind) =>
+        update(kind, { status: "requesting", canAskAgain: true }),
+      setGranted: (kind) =>
+        update(kind, { status: "granted", canAskAgain: true }),
       setDenied: (kind, canAskAgain) =>
         update(kind, {
-          status: canAskAgain ? 'denied' : 'blocked',
-          canAskAgain
+          status: canAskAgain ? "denied" : "blocked",
+          canAskAgain,
         }),
-      reset: (kind) => update(kind, unknownPermission)
+      reset: (kind) => update(kind, unknownPermission),
     };
   });
 }
-

@@ -1,13 +1,13 @@
-import type { MeasureCard } from '@hanmadi/domain';
+import type { MeasureCard } from "@hanmadi/domain";
 
-import type { MeasureCardRepository } from '../../application/repositories/MeasureCardRepository';
+import type { MeasureCardRepository } from "../../application/repositories/MeasureCardRepository";
 
 export function cloneMeasureCard(card: MeasureCard): MeasureCard {
   return {
     ...card,
     timeSignature: { ...card.timeSignature },
     rhythmEvents: card.rhythmEvents.map((event) => ({ ...event })),
-    practiceSettings: { ...card.practiceSettings }
+    practiceSettings: { ...card.practiceSettings },
   };
 }
 
@@ -33,4 +33,3 @@ export class InMemoryMeasureCardRepository implements MeasureCardRepository {
     return this.cards.delete(id);
   }
 }
-

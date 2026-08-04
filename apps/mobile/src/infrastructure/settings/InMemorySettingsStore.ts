@@ -1,7 +1,7 @@
 import type {
   SettingsStore,
-  SettingValue
-} from '../../application/settings/SettingsStore';
+  SettingValue,
+} from "../../application/settings/SettingsStore";
 
 export class InMemorySettingsStore implements SettingsStore {
   private readonly values = new Map<string, SettingValue>();
@@ -18,4 +18,3 @@ export class InMemorySettingsStore implements SettingsStore {
     return this.values.delete(key);
   }
 }
-

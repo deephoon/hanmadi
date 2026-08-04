@@ -1,74 +1,74 @@
-import { createTimeSignature, type MeasureCard } from '@hanmadi/domain';
-import { describe, expect, it } from 'vitest';
+import { createTimeSignature, type MeasureCard } from "@hanmadi/domain";
+import { describe, expect, it } from "vitest";
 
-import { createInterruptionStore } from './audio/createInterruptionStore';
-import { createRhythmEditorStore } from './editor/createRhythmEditorStore';
-import { createPracticeFlowStore } from './flow/createPracticeFlowStore';
-import { createPermissionStore } from './permissions/createPermissionStore';
-import { createPlaybackStore } from './playback/createPlaybackStore';
-import { createTunerStore } from './tuner/createTunerStore';
-import { InMemorySettingsStore } from '../infrastructure/settings/InMemorySettingsStore';
-import { InMemoryMeasureCardRepository } from '../infrastructure/storage/InMemoryMeasureCardRepository';
+import { createInterruptionStore } from "./audio/createInterruptionStore";
+import { createRhythmEditorStore } from "./editor/createRhythmEditorStore";
+import { createPracticeFlowStore } from "./flow/createPracticeFlowStore";
+import { createPermissionStore } from "./permissions/createPermissionStore";
+import { createPlaybackStore } from "./playback/createPlaybackStore";
+import { createTunerStore } from "./tuner/createTunerStore";
+import { InMemorySettingsStore } from "../infrastructure/settings/InMemorySettingsStore";
+import { InMemoryMeasureCardRepository } from "../infrastructure/storage/InMemoryMeasureCardRepository";
 
 function createCard(): MeasureCard {
   return {
-    id: 'card-1',
-    title: '첫 마디',
-    croppedImageUri: 'file:///cards/card-1.png',
+    id: "card-1",
+    title: "첫 마디",
+    croppedImageUri: "file:///cards/card-1.png",
     bpm: 80,
     timeSignature: createTimeSignature(4, 4),
-    countMode: 'number',
+    countMode: "number",
     rhythmEvents: [
       {
-        id: 'note-1',
-        type: 'note',
+        id: "note-1",
+        type: "note",
         durationTicks: 240,
         startTick: 0,
         accent: true,
-        percussionSound: 'stick'
-      }
+        percussionSound: "stick",
+      },
     ],
-    instrumentMode: 'melodic',
+    instrumentMode: "melodic",
     practiceSettings: {
       countInBars: 1,
-      repeatCount: 'infinite',
+      repeatCount: "infinite",
       voiceCountEnabled: true,
       rhythmVoiceEnabled: false,
       clickEnabled: true,
       percussionEnabled: false,
       startBpm: 80,
       targetBpm: 80,
-      bpmStep: 5
+      bpmStep: 5,
     },
-    createdAt: '2026-08-04T00:00:00.000Z',
-    updatedAt: '2026-08-04T00:00:00.000Z'
+    createdAt: "2026-08-04T00:00:00.000Z",
+    updatedAt: "2026-08-04T00:00:00.000Z",
   };
 }
 
-describe('practice creation state', () => {
-  it('preserves capture and crop data through measure setup', () => {
+describe("practice creation state", () => {
+  it("preserves capture and crop data through measure setup", () => {
     const store = createPracticeFlowStore();
 
-    store.getState().selectSource('file:///source.jpg');
-    store.getState().completeCrop('file:///crop.jpg');
+    store.getState().selectSource("file:///source.jpg");
+    store.getState().completeCrop("file:///crop.jpg");
     store.getState().completeSetup({
-      title: '느린 마디',
+      title: "느린 마디",
       bpm: 72,
       timeSignature: createTimeSignature(6, 8),
-      countMode: 'rhythm'
+      countMode: "rhythm",
     });
 
     expect(store.getState()).toMatchObject({
-      step: 'editor',
-      sourceImageUri: 'file:///source.jpg',
-      croppedImageUri: 'file:///crop.jpg',
-      setup: { title: '느린 마디', bpm: 72, countMode: 'rhythm' }
+      step: "editor",
+      sourceImageUri: "file:///source.jpg",
+      croppedImageUri: "file:///crop.jpg",
+      setup: { title: "느린 마디", bpm: 72, countMode: "rhythm" },
     });
   });
 });
 
-describe('editor and persisted state separation', () => {
-  it('edits a draft without mutating the persisted card or baseline', () => {
+describe("editor and persisted state separation", () => {
+  it("edits a draft without mutating the persisted card or baseline", () => {
     const persistedCard = createCard();
     const store = createRhythmEditorStore();
 
@@ -76,13 +76,13 @@ describe('editor and persisted state separation', () => {
     store.getState().replaceEvents([
       ...persistedCard.rhythmEvents,
       {
-        id: 'note-2',
-        type: 'rest',
+        id: "note-2",
+        type: "rest",
         durationTicks: 720,
         startTick: 240,
         accent: false,
-        percussionSound: 'stick'
-      }
+        percussionSound: "stick",
+      },
     ]);
 
     expect(store.getState().draft?.rhythmEvents).toHaveLength(2);
@@ -92,57 +92,62 @@ describe('editor and persisted state separation', () => {
   });
 });
 
-describe('audio, permission, and tuner state', () => {
-  it('stores an audio initialization failure without marking playback active', () => {
+describe("audio, permission, and tuner state", () => {
+  it("stores an audio initialization failure without marking playback active", () => {
     const store = createPlaybackStore();
 
     store.getState().beginPreparing();
-    store.getState().fail('initialization-failed', '소리를 시작하지 못했습니다');
+    store
+      .getState()
+      .fail("initialization-failed", "소리를 시작하지 못했습니다");
 
     expect(store.getState()).toMatchObject({
-      status: 'error',
+      status: "error",
       isPlaying: false,
-      error: { code: 'initialization-failed' }
+      error: { code: "initialization-failed" },
     });
   });
 
-  it('preserves a denied permission and whether the system can ask again', () => {
+  it("preserves a denied permission and whether the system can ask again", () => {
     const store = createPermissionStore();
 
-    store.getState().setDenied('camera', false);
+    store.getState().setDenied("camera", false);
 
-    expect(store.getState().camera).toEqual({ status: 'blocked', canAskAgain: false });
+    expect(store.getState().camera).toEqual({
+      status: "blocked",
+      canAskAgain: false,
+    });
   });
 
-  it('represents a tuner with no usable input', () => {
+  it("represents a tuner with no usable input", () => {
     const store = createTunerStore();
 
     store.getState().startListening();
 
     expect(store.getState()).toMatchObject({
-      status: 'listening-no-input',
-      latestSample: null
+      status: "listening-no-input",
+      latestSample: null,
     });
   });
 
-  it('keeps output route and interruption state outside playback state', () => {
+  it("keeps output route and interruption state outside playback state", () => {
     const interruption = createInterruptionStore();
     const playback = createPlaybackStore();
 
-    interruption.getState().routeChanged('bluetooth-a2dp');
-    interruption.getState().interruptionBegan('phone-call');
+    interruption.getState().routeChanged("bluetooth-a2dp");
+    interruption.getState().interruptionBegan("phone-call");
 
     expect(interruption.getState()).toMatchObject({
-      status: 'interrupted',
-      routeId: 'bluetooth-a2dp',
-      reason: 'phone-call'
+      status: "interrupted",
+      routeId: "bluetooth-a2dp",
+      reason: "phone-call",
     });
-    expect(playback.getState().status).toBe('idle');
+    expect(playback.getState().status).toBe("idle");
   });
 });
 
-describe('in-memory infrastructure contracts', () => {
-  it('round-trips a card without sharing mutable object references', async () => {
+describe("in-memory infrastructure contracts", () => {
+  it("round-trips a card without sharing mutable object references", async () => {
     const repository = new InMemoryMeasureCardRepository();
     const card = createCard();
 
@@ -152,17 +157,17 @@ describe('in-memory infrastructure contracts', () => {
     expect(firstRead).not.toBe(card);
     expect(firstRead?.rhythmEvents).not.toBe(card.rhythmEvents);
 
-    await repository.save({ ...card, title: '수정된 제목' });
-    expect(firstRead?.title).toBe('첫 마디');
-    expect((await repository.getById(card.id))?.title).toBe('수정된 제목');
+    await repository.save({ ...card, title: "수정된 제목" });
+    expect(firstRead?.title).toBe("첫 마디");
+    expect((await repository.getById(card.id))?.title).toBe("수정된 제목");
   });
 
-  it('stores only scalar settings and removes them', () => {
+  it("stores only scalar settings and removes them", () => {
     const settings = new InMemorySettingsStore();
 
-    settings.set('lastBpm', 96);
-    expect(settings.get('lastBpm')).toBe(96);
-    expect(settings.remove('lastBpm')).toBe(true);
-    expect(settings.get('lastBpm')).toBeUndefined();
+    settings.set("lastBpm", 96);
+    expect(settings.get("lastBpm")).toBe(96);
+    expect(settings.remove("lastBpm")).toBe(true);
+    expect(settings.get("lastBpm")).toBeUndefined();
   });
 });

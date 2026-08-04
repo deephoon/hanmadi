@@ -16,10 +16,6 @@
       "package": "com.deephoon.hanmadi",
       "predictiveBackGestureEnabled": false
     },
-    "plugins": [
-      "expo-dev-client",
-      "expo-sqlite"
-    ]
+    "plugins": ["expo-dev-client", "expo-sqlite"]
   }
 }
-

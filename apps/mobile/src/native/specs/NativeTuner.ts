@@ -1,9 +1,9 @@
-import type { TurboModule } from 'react-native';
-import { TurboModuleRegistry } from 'react-native';
+import type { TurboModule } from "react-native";
+import { TurboModuleRegistry } from "react-native";
 import type {
   Double,
-  EventEmitter
-} from 'react-native/Libraries/Types/CodegenTypes';
+  EventEmitter,
+} from "react-native/Libraries/Types/CodegenTypes";
 
 export type NativeTunerConfig = {
   referenceA4Hz: Double;
@@ -28,4 +28,4 @@ export interface Spec extends TurboModule {
   readonly onPitch: EventEmitter<NativePitchSample>;
 }
 
-export default TurboModuleRegistry.get<Spec>('HanmadiTuner');
+export default TurboModuleRegistry.get<Spec>("HanmadiTuner");

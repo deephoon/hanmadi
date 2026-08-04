@@ -12,13 +12,13 @@ Measure validation, editing, and playback patterns require exact musical duratio
 
 Represent a whole note as 960 integer ticks:
 
-| Value | Ticks |
-| --- | ---: |
-| Whole | 960 |
-| Half | 480 |
-| Quarter | 240 |
-| Eighth | 120 |
-| Sixteenth | 60 |
+| Value     | Ticks |
+| --------- | ----: |
+| Whole     |   960 |
+| Half      |   480 |
+| Quarter   |   240 |
+| Eighth    |   120 |
+| Sixteenth |    60 |
 
 For a supported denominator `d`, `ticksPerBeat = 960 / d`; measure capacity is `numerator * ticksPerBeat`. Supported denominators are 2, 4, 8, and 16. Events occupy half-open intervals `[startTick, startTick + durationTicks)`.
 
@@ -36,4 +36,3 @@ Event ids are unique, ticks are non-negative integers, duration is a positive in
 - Tempo changes do not rewrite rhythm events.
 - Future tuplets are supported only if their durations divide the chosen resolution exactly; expanding the resolution is a breaking data migration.
 - Native schedulers translate ticks to sample positions from BPM and denominator at preparation/update boundaries.
-

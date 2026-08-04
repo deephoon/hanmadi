@@ -28,4 +28,3 @@ The tuner captures microphone samples natively and emits pitch, cents, level, an
 - TypeScript deterministic mocks can validate lifecycle contracts but do not prove audio timing.
 - AVAudioSession category, output-route changes, Bluetooth latency, Android performance modes, and interruptions are high-risk review areas.
 - Until real engines exist, the application must label native playback and tuner analysis as unavailable outside mock preview mode.
-

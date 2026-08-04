@@ -26,4 +26,3 @@ The committed native projects produced by Prebuild are part of the product becau
 - Prebuild output must be reviewed when Expo config changes.
 - Navigation names and parameter types are architecture contracts.
 - Antigravity may replace screen rendering but not route contracts or application ViewModels without an architecture change request.
-

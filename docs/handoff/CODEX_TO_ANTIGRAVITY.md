@@ -43,18 +43,18 @@ Antigravity 작업 브랜치는 `feat/ui-*`, `feat/design-system-*`, `feat/ux-*`
 
 모든 화면은 `viewModel?: <Screen>ViewModel` 하나를 받습니다. 생략하면 deterministic preview ViewModel이 사용됩니다.
 
-| 화면 | Navigation input | ViewModel 입력 | 명시 상태 |
-| --- | --- | --- | --- |
-| `PracticeHomeScreen` | 없음 | 최근 카드, 시작/보관함/설정/카드 열기 action | `loading`, `empty`, `ready`, `error` |
-| `ScoreCaptureScreen` | 없음 | message, 촬영/갤러리/설정/취소 action | `idle`, `capturing`, `permission-denied`, `permission-blocked`, `error` |
-| `ScoreCropScreen` | `sourceImageUri: string` | image URI, 회전, rotate/retry/confirm/cancel | `ready`, `processing`, `error` |
-| `MeasureSetupScreen` | `croppedImageUri: string` | title, BPM, meter, count mode, 설정/계속 action | `errorMessage` 유무 |
-| `RhythmEditorScreen` | `draftId: string \| null` | capacity/remaining ticks, token, add/fill/preview action | `valid`, `incomplete`, `overflow`, `overlap`, `error` |
-| `PracticePlayerScreen` | `cardId: string` | title, BPM, current beat, playback/retry action | `idle`, `preparing`, `playing`, `paused`, `suspended`, `error` |
-| `MetronomeScreen` | root tab | BPM, meter, current beat, tempo/play/retry action | `idle`, `preparing`, `playing`, `paused`, `suspended`, `error` |
-| `TunerScreen` | root tab | note/frequency/cents/message, start/stop action | `idle`, `preparing`, `listening-no-input`, `listening-unstable`, `listening-stable`, `denied`, `interrupted`, `error` |
-| `MeasureLibraryScreen` | 없음 | cards, message, open/delete/retry action | `loading`, `empty`, `ready`, `error` |
-| `SettingsScreen` | 없음 | BPM/A4/screen-awake values와 변경 action | message 유무 |
+| 화면                   | Navigation input          | ViewModel 입력                                           | 명시 상태                                                                                                             |
+| ---------------------- | ------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `PracticeHomeScreen`   | 없음                      | 최근 카드, 시작/보관함/설정/카드 열기 action             | `loading`, `empty`, `ready`, `error`                                                                                  |
+| `ScoreCaptureScreen`   | 없음                      | message, 촬영/갤러리/설정/취소 action                    | `idle`, `capturing`, `permission-denied`, `permission-blocked`, `error`                                               |
+| `ScoreCropScreen`      | `sourceImageUri: string`  | image URI, 회전, rotate/retry/confirm/cancel             | `ready`, `processing`, `error`                                                                                        |
+| `MeasureSetupScreen`   | `croppedImageUri: string` | title, BPM, meter, count mode, 설정/계속 action          | `errorMessage` 유무                                                                                                   |
+| `RhythmEditorScreen`   | `draftId: string \| null` | capacity/remaining ticks, token, add/fill/preview action | `valid`, `incomplete`, `overflow`, `overlap`, `error`                                                                 |
+| `PracticePlayerScreen` | `cardId: string`          | title, BPM, current beat, playback/retry action          | `idle`, `preparing`, `playing`, `paused`, `suspended`, `error`                                                        |
+| `MetronomeScreen`      | root tab                  | BPM, meter, current beat, tempo/play/retry action        | `idle`, `preparing`, `playing`, `paused`, `suspended`, `error`                                                        |
+| `TunerScreen`          | root tab                  | note/frequency/cents/message, start/stop action          | `idle`, `preparing`, `listening-no-input`, `listening-unstable`, `listening-stable`, `denied`, `interrupted`, `error` |
+| `MeasureLibraryScreen` | 없음                      | cards, message, open/delete/retry action                 | `loading`, `empty`, `ready`, `error`                                                                                  |
+| `SettingsScreen`       | 없음                      | BPM/A4/screen-awake values와 변경 action                 | message 유무                                                                                                          |
 
 정확한 field 이름은 각 화면 옆 `viewModel.ts`가 단일 기준입니다. Route parameter는 네비게이션 식별·초기화에 사용하고, 변경 가능한 flow 데이터 전체를 route에 복제하지 않습니다.
 
@@ -70,8 +70,8 @@ Antigravity 작업 브랜치는 `feat/ui-*`, `feat/design-system-*`, `feat/ux-*`
 
 ```ts
 createTunerPreviewViewModel({
-  status: 'listening-no-input',
-  message: '악기 소리를 내주세요.'
+  status: "listening-no-input",
+  message: "악기 소리를 내주세요.",
 });
 ```
 

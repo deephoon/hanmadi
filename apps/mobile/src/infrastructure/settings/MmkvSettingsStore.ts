@@ -1,12 +1,16 @@
-import type { MMKV } from 'react-native-mmkv';
+import type { MMKV } from "react-native-mmkv";
 
 import type {
   SettingsStore,
-  SettingValue
-} from '../../application/settings/SettingsStore';
+  SettingValue,
+} from "../../application/settings/SettingsStore";
 
 function isSettingValue(value: unknown): value is SettingValue {
-  return typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string';
+  return (
+    typeof value === "boolean" ||
+    typeof value === "number" ||
+    typeof value === "string"
+  );
 }
 
 export class MmkvSettingsStore implements SettingsStore {
@@ -17,7 +21,8 @@ export class MmkvSettingsStore implements SettingsStore {
     if (encoded === undefined) return undefined;
 
     const decoded: unknown = JSON.parse(encoded);
-    if (!isSettingValue(decoded)) throw new Error(`Invalid setting value for ${key}`);
+    if (!isSettingValue(decoded))
+      throw new Error(`Invalid setting value for ${key}`);
     return decoded;
   }
 

@@ -1,7 +1,8 @@
 export type MetronomeViewModel = {
   readonly bpm: number;
   readonly meterLabel: string;
-  readonly status: 'idle' | 'preparing' | 'playing' | 'paused' | 'suspended' | 'error';
+  readonly status:
+    "idle" | "preparing" | "playing" | "paused" | "suspended" | "error";
   readonly currentBeatIndex: number | null;
   readonly message: string | null;
   decrementBpm(): void;
@@ -13,19 +14,18 @@ export type MetronomeViewModel = {
 const noOp = () => undefined;
 
 export function createMetronomePreviewViewModel(
-  overrides: Partial<MetronomeViewModel> = {}
+  overrides: Partial<MetronomeViewModel> = {},
 ): MetronomeViewModel {
   return {
     bpm: 80,
-    meterLabel: '4/4',
-    status: 'idle',
+    meterLabel: "4/4",
+    status: "idle",
     currentBeatIndex: null,
     message: null,
     decrementBpm: noOp,
     incrementBpm: noOp,
     togglePlayback: noOp,
     retry: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-

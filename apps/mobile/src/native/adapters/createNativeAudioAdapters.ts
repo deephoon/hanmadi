@@ -12,8 +12,8 @@ import {
   type PitchListener,
   type PlaybackState,
   type Subscription,
-  type TunerConfig
-} from '@hanmadi/audio-contracts';
+  type TunerConfig,
+} from "@hanmadi/audio-contracts";
 
 export interface NativeMetronomeBinding {
   prepare(): Promise<void>;
@@ -41,14 +41,14 @@ export type NativeAudioBindings = {
 };
 
 export class NativeAudioUnavailableError extends Error {
-  constructor(moduleName: 'metronome' | 'tuner') {
+  constructor(moduleName: "metronome" | "tuner") {
     super(`The native ${moduleName} module is not linked in this build`);
-    this.name = 'NativeAudioUnavailableError';
+    this.name = "NativeAudioUnavailableError";
   }
 }
 
 export function createNativeMetronomeAdapter(
-  binding: NativeMetronomeBinding
+  binding: NativeMetronomeBinding,
 ): NativeMetronome {
   return {
     prepare: () => binding.prepare(),
@@ -68,11 +68,13 @@ export function createNativeMetronomeAdapter(
       binding.updatePattern(config);
     },
     getPlaybackState: () => binding.getPlaybackState(),
-    addBeatListener: (listener) => binding.onBeat(listener)
+    addBeatListener: (listener) => binding.onBeat(listener),
   };
 }
 
-export function createNativeTunerAdapter(binding: NativeTunerBinding): NativeTuner {
+export function createNativeTunerAdapter(
+  binding: NativeTunerBinding,
+): NativeTuner {
   return {
     prepare: () => binding.prepare(),
     start: (config) => {
@@ -84,7 +86,7 @@ export function createNativeTunerAdapter(binding: NativeTunerBinding): NativeTun
       assertValidReferenceFrequency(hz);
       binding.setReferenceFrequency(hz);
     },
-    addPitchListener: (listener) => binding.onPitch(listener)
+    addPitchListener: (listener) => binding.onPitch(listener),
   };
 }
 
@@ -95,24 +97,27 @@ export type AudioAdapters = {
 };
 
 export type AudioAdapterOptions =
-  | { readonly mode: 'mock' }
-  | { readonly mode: 'native'; readonly bindings: NativeAudioBindings };
+  | { readonly mode: "mock" }
+  | { readonly mode: "native"; readonly bindings: NativeAudioBindings };
 
-export function createAudioAdapters(options: AudioAdapterOptions): AudioAdapters {
-  if (options.mode === 'mock') {
+export function createAudioAdapters(
+  options: AudioAdapterOptions,
+): AudioAdapters {
+  if (options.mode === "mock") {
     return {
       metronome: new MockNativeMetronome(),
       tuner: new MockNativeTuner(),
-      isMock: true
+      isMock: true,
     };
   }
 
-  if (!options.bindings.metronome) throw new NativeAudioUnavailableError('metronome');
-  if (!options.bindings.tuner) throw new NativeAudioUnavailableError('tuner');
+  if (!options.bindings.metronome)
+    throw new NativeAudioUnavailableError("metronome");
+  if (!options.bindings.tuner) throw new NativeAudioUnavailableError("tuner");
 
   return {
     metronome: createNativeMetronomeAdapter(options.bindings.metronome),
     tuner: createNativeTunerAdapter(options.bindings.tuner),
-    isMock: false
+    isMock: false,
   };
 }

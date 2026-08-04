@@ -1,6 +1,6 @@
-import { createStore } from 'zustand/vanilla';
+import { createStore } from "zustand/vanilla";
 
-export type AudioInterruptionStatus = 'active' | 'interrupted';
+export type AudioInterruptionStatus = "active" | "interrupted";
 
 export type InterruptionStoreState = {
   readonly status: AudioInterruptionStatus;
@@ -14,13 +14,12 @@ export type InterruptionStoreState = {
 
 export function createInterruptionStore() {
   return createStore<InterruptionStoreState>()((set) => ({
-    status: 'active',
+    status: "active",
     routeId: null,
     reason: null,
     routeChanged: (routeId) => set({ routeId }),
-    interruptionBegan: (reason) => set({ status: 'interrupted', reason }),
-    interruptionEnded: () => set({ status: 'active', reason: null }),
-    reset: () => set({ status: 'active', routeId: null, reason: null })
+    interruptionBegan: (reason) => set({ status: "interrupted", reason }),
+    interruptionEnded: () => set({ status: "active", reason: null }),
+    reset: () => set({ status: "active", routeId: null, reason: null }),
   }));
 }
-

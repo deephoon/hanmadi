@@ -24,19 +24,19 @@ export interface ImageWorkflowGateway {
 }
 
 export type ImageWorkflowErrorCode =
-  | 'camera-permission-denied'
-  | 'library-permission-denied'
-  | 'capture-cancelled'
-  | 'selection-cancelled'
-  | 'crop-failed'
-  | 'native-module-unavailable';
+  | "camera-permission-denied"
+  | "library-permission-denied"
+  | "capture-cancelled"
+  | "selection-cancelled"
+  | "crop-failed"
+  | "native-module-unavailable";
 
 export class ImageWorkflowError extends Error {
   readonly code: ImageWorkflowErrorCode;
 
   constructor(code: ImageWorkflowErrorCode, message: string) {
     super(message);
-    this.name = 'ImageWorkflowError';
+    this.name = "ImageWorkflowError";
     this.code = code;
   }
 }
@@ -56,20 +56,23 @@ export class InMemoryImageWorkflowGateway implements ImageWorkflowGateway {
   }
 
   async capture(): Promise<ImageAsset> {
-    return { uri: this.options.capturedImageUri ?? 'mock://captured-score' };
+    return { uri: this.options.capturedImageUri ?? "mock://captured-score" };
   }
 
   async chooseFromLibrary(): Promise<ImageAsset> {
-    return { uri: this.options.libraryImageUri ?? 'mock://library-score' };
+    return { uri: this.options.libraryImageUri ?? "mock://library-score" };
   }
 
   async crop(request: CropImageRequest): Promise<ImageAsset> {
     if (this.options.cropFailure) {
-      throw new ImageWorkflowError('crop-failed', 'The mock image crop failed');
+      throw new ImageWorkflowError("crop-failed", "The mock image crop failed");
     }
     if (request.sourceUri.trim().length === 0) {
-      throw new ImageWorkflowError('crop-failed', 'A source image URI is required');
+      throw new ImageWorkflowError(
+        "crop-failed",
+        "A source image URI is required",
+      );
     }
-    return { uri: this.options.croppedImageUri ?? 'mock://cropped-measure' };
+    return { uri: this.options.croppedImageUri ?? "mock://cropped-measure" };
   }
 }

@@ -5,8 +5,8 @@ export type ComponentTestProps = {
 export type AppButtonProps = ComponentTestProps & {
   readonly label: string;
   readonly accessibilityHint?: string;
-  readonly intent: 'primary' | 'secondary' | 'destructive' | 'quiet';
-  readonly size: 'small' | 'medium' | 'large';
+  readonly intent: "primary" | "secondary" | "destructive" | "quiet";
+  readonly size: "small" | "medium" | "large";
   readonly isDisabled: boolean;
   readonly isLoading: boolean;
   readonly leadingIconName?: string;
@@ -17,8 +17,8 @@ export type IconButtonProps = ComponentTestProps & {
   readonly iconName: string;
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string;
-  readonly intent: 'default' | 'destructive';
-  readonly size: 'small' | 'medium' | 'large';
+  readonly intent: "default" | "destructive";
+  readonly size: "small" | "medium" | "large";
   readonly isDisabled: boolean;
   readonly onPress: () => void;
 };
@@ -50,12 +50,13 @@ export type SegmentOption<Value extends string = string> = {
   readonly isDisabled?: boolean;
 };
 
-export type SegmentedControlProps<Value extends string = string> = ComponentTestProps & {
-  readonly label: string;
-  readonly options: readonly SegmentOption<Value>[];
-  readonly value: Value;
-  readonly onChange: (value: Value) => void;
-};
+export type SegmentedControlProps<Value extends string = string> =
+  ComponentTestProps & {
+    readonly label: string;
+    readonly options: readonly SegmentOption<Value>[];
+    readonly value: Value;
+    readonly onChange: (value: Value) => void;
+  };
 
 export type NumberStepperProps = ComponentTestProps & {
   readonly label: string;
@@ -72,7 +73,7 @@ export type NumberStepperProps = ComponentTestProps & {
 export type TempoDisplayProps = ComponentTestProps & {
   readonly bpm: number;
   readonly label: string;
-  readonly size: 'compact' | 'prominent';
+  readonly size: "compact" | "prominent";
   readonly isChanging: boolean;
 };
 
@@ -86,7 +87,7 @@ export type BeatIndicatorProps = ComponentTestProps & {
 
 export type RhythmTokenModel = {
   readonly id: string;
-  readonly type: 'note' | 'rest';
+  readonly type: "note" | "rest";
   readonly durationTicks: number;
   readonly startTick: number;
   readonly label: string;
@@ -113,7 +114,7 @@ export type RhythmTimelineProps = ComponentTestProps & {
 };
 
 export type StatusBannerProps = ComponentTestProps & {
-  readonly status: 'info' | 'success' | 'warning' | 'error';
+  readonly status: "info" | "success" | "warning" | "error";
   readonly title: string;
   readonly message?: string;
   readonly actionLabel?: string;
@@ -121,8 +122,8 @@ export type StatusBannerProps = ComponentTestProps & {
 };
 
 export type PermissionStateProps = ComponentTestProps & {
-  readonly permission: 'camera' | 'microphone' | 'photoLibrary';
-  readonly status: 'requesting' | 'denied' | 'blocked';
+  readonly permission: "camera" | "microphone" | "photoLibrary";
+  readonly status: "requesting" | "denied" | "blocked";
   readonly title: string;
   readonly message: string;
   readonly actionLabel: string;
@@ -147,4 +148,3 @@ export type LoadingStateProps = ComponentTestProps & {
   readonly accessibilityLabel: string;
   readonly message: string;
 };
-

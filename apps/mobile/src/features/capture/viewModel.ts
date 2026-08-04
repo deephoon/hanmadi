@@ -1,5 +1,6 @@
 export type ScoreCaptureViewModel = {
-  readonly status: 'idle' | 'capturing' | 'permission-denied' | 'permission-blocked' | 'error';
+  readonly status:
+    "idle" | "capturing" | "permission-denied" | "permission-blocked" | "error";
   readonly message: string | null;
   capture(): void;
   chooseFromLibrary(): void;
@@ -10,16 +11,15 @@ export type ScoreCaptureViewModel = {
 const noOp = () => undefined;
 
 export function createScoreCapturePreviewViewModel(
-  overrides: Partial<ScoreCaptureViewModel> = {}
+  overrides: Partial<ScoreCaptureViewModel> = {},
 ): ScoreCaptureViewModel {
   return {
-    status: 'idle',
+    status: "idle",
     message: null,
     capture: noOp,
     chooseFromLibrary: noOp,
     openSettings: noOp,
     cancel: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-

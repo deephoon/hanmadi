@@ -2,8 +2,8 @@ import type {
   BeatListener,
   MetronomeConfig,
   PlaybackState,
-  Subscription
-} from './types';
+  Subscription,
+} from "./types";
 
 export interface NativeMetronome {
   prepare(): Promise<void>;
@@ -16,4 +16,3 @@ export interface NativeMetronome {
   getPlaybackState(): Promise<PlaybackState>;
   addBeatListener(listener: BeatListener): Subscription;
 }
-

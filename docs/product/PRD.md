@@ -74,4 +74,3 @@ Score images and microphone audio remain on device. No account, backend, analyti
 - SQLite and settings adapters are behind testable ports.
 - UI contracts and handoff documentation let Antigravity replace visual implementations without moving business rules.
 - Incomplete platform-native functions are named and cannot be mistaken for working production features.
-

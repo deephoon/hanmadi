@@ -1,7 +1,7 @@
-import type { PracticeCardSummary } from '../practice/viewModel';
+import type { PracticeCardSummary } from "../practice/viewModel";
 
 export type MeasureLibraryViewModel = {
-  readonly status: 'loading' | 'empty' | 'ready' | 'error';
+  readonly status: "loading" | "empty" | "ready" | "error";
   readonly cards: readonly PracticeCardSummary[];
   readonly message: string | null;
   openCard(cardId: string): void;
@@ -12,16 +12,17 @@ export type MeasureLibraryViewModel = {
 const noOp = () => undefined;
 
 export function createMeasureLibraryPreviewViewModel(
-  overrides: Partial<MeasureLibraryViewModel> = {}
+  overrides: Partial<MeasureLibraryViewModel> = {},
 ): MeasureLibraryViewModel {
   return {
-    status: 'ready',
-    cards: [{ id: 'preview-card', title: '첫 마디', bpm: 80, meterLabel: '4/4' }],
+    status: "ready",
+    cards: [
+      { id: "preview-card", title: "첫 마디", bpm: 80, meterLabel: "4/4" },
+    ],
     message: null,
     openCard: noOp,
     deleteCard: noOp,
     retry: noOp,
-    ...overrides
+    ...overrides,
   };
 }
-
