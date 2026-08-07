@@ -1,0 +1,29 @@
+export type RootTabParamList = {
+  PracticeTab: undefined;
+  MetronomeTab: undefined;
+  TunerTab: undefined;
+};
+
+export type PracticeStackParamList = {
+  PracticeHome: undefined;
+  ScoreCapture: undefined;
+  ScoreCrop: { readonly sourceImageUri: string };
+  MeasureSetup: { readonly croppedImageUri: string };
+  RhythmEditor: { readonly draftId: string | null };
+  PracticePlayer: { readonly cardId: string };
+  MeasureLibrary: undefined;
+  Settings: undefined;
+};
+
+export const PRACTICE_ROUTE_NAMES = [
+  "PracticeHome",
+  "ScoreCapture",
+  "ScoreCrop",
+  "MeasureSetup",
+  "RhythmEditor",
+  "PracticePlayer",
+  "MeasureLibrary",
+  "Settings",
+] as const satisfies readonly (keyof PracticeStackParamList)[];
+
+export type PracticeRouteName = (typeof PRACTICE_ROUTE_NAMES)[number];

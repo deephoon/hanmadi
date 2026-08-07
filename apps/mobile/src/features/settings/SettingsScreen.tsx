@@ -1,0 +1,91 @@
+import React from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
+import {
+  TopAppBar,
+  NumberStepper,
+  StatusBanner,
+  AppButton,
+} from "../../components";
+import {
+  createSettingsPreviewViewModel,
+  type SettingsViewModel,
+} from "./viewModel";
+import { useTheme } from "../../design-system/ThemeProvider";
+
+export type SettingsScreenProps = {
+  readonly viewModel?: SettingsViewModel;
+};
+
+export function SettingsScreen({ viewModel }: SettingsScreenProps) {
+  const model = viewModel ?? createSettingsPreviewViewModel();
+  const theme = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.colors.background.canvas },
+      ]}
+    >
+      <TopAppBar title="설정" />
+
+      <ScrollView
+        contentContainerStyle={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.xl,
+        }}
+      >
+        {model.message ? (
+          <StatusBanner title={model.message} status="info" />
+        ) : null}
+
+        <NumberStepper
+          label="기본 BPM"
+          value={model.defaultBpm}
+          minimum={30}
+          maximum={300}
+          step={1}
+          isDisabled={false}
+          decrementAccessibilityLabel="기본 BPM 감소"
+          incrementAccessibilityLabel="기본 BPM 증가"
+          onChange={(newVal) => {
+            if (newVal > model.defaultBpm) model.incrementDefaultBpm();
+            else if (newVal < model.defaultBpm) model.decrementDefaultBpm();
+          }}
+        />
+
+        <NumberStepper
+          label="기준음 A4 (Hz)"
+          value={model.referenceA4Hz}
+          minimum={410}
+          maximum={450}
+          step={1}
+          isDisabled={false}
+          decrementAccessibilityLabel="기준음 감소"
+          incrementAccessibilityLabel="기준음 증가"
+          onChange={(newVal) => {
+            if (newVal > model.referenceA4Hz) model.incrementReference();
+            else if (newVal < model.referenceA4Hz) model.decrementReference();
+          }}
+        />
+
+        <View style={{ marginTop: theme.spacing.lg }}>
+          <AppButton
+            label={`화면 켜짐 유지 ${model.keepScreenAwake ? "켜짐" : "꺼짐"}`}
+            intent="secondary"
+            size="large"
+            isDisabled={false}
+            isLoading={false}
+            onPress={model.toggleKeepScreenAwake}
+          />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
