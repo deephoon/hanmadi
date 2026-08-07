@@ -1,8 +1,71 @@
 # Handoff: Claude → Codex / Antigravity
 
-- 작성일: 2026-08-06
-- 기준 커밋: `6d14139` + Antigravity 미커밋 작업 트리
+- 작성일: 2026-08-06 (최종 갱신 2026-08-07)
+- 기준 커밋: `6d14139` + Antigravity 미커밋 작업 트리 → 현재 상태는 `9878cee` 기준 0-A절 참조
 - 상세 근거: `docs/review/` 전체
+- **현재 유효한 요약은 0-A절이다.** 3~5절은 2026-08-06 시점 기록이며, 해소 여부는 0-A절이 덮어쓴다.
+
+---
+
+## 0-A. 갱신 (2026-08-07, 3차 — 통합 검수 마무리)
+
+기준 커밋 `9878cee` (+ `034b44c`). 아래 판정은 코드 확인과 전체 게이트 재실행에 근거한다.
+
+### 게이트 재실행 결과 (2026-08-07)
+
+| 게이트                           | 2차 후  | 현재                           |
+| -------------------------------- | ------- | ------------------------------ |
+| `npm run lint`                   | 0 / 0   | **0 errors / 0 warnings**      |
+| `npm run typecheck`              | 통과    | **통과**                       |
+| `npm test` (vitest)              | 81 통과 | **96 통과 / 12 파일**          |
+| `npm run test:ui` (jest)         | 21 통과 | **37 통과 / 12 suite**         |
+| `expo export --platform ios`     | 성공    | **성공**                       |
+| `expo export --platform android` | 성공    | **성공** (`index-*.hbc` 3.9MB) |
+
+실패로 전환된 기존 테스트는 없다. 소스에 남은 `TODO`/`FIXME` 0건.
+
+### 해소된 P0 (근거 확인 완료)
+
+| ID              | 근거                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| ARC-001         | `src/app/createAppContainer.ts` composition root. `RootNavigator.tsx`의 10개 화면 전부 `Connected*` 래퍼        |
+| IMG-001         | `ExpoImageWorkflowGateway` + `ExpoImageAssetStore`. **단, VisionKit/ML Kit이 아니라 OS 픽커·편집기 기반이다**   |
+| SEC-001         | `app.json`에 `NSCamera`/`NSPhotoLibrary`/`NSMicrophoneUsageDescription`, Android `CAMERA`·`RECORD_AUDIO` 선언   |
+| EDT-001         | `useRhythmEditorViewModel.ts`에 선택·삽입·이동·삭제·undo·redo·save 구현                                         |
+| EDT-002         | `RhythmPalette.tsx`가 도메인 상수 `RHYTHM_DURATIONS`를 import (숫자 재기입 없음)                                |
+| PRF-001         | `RhythmTimeline.tsx`가 tick 격자 대신 `startTick / capacityTicks` 비율(%)로 렌더링                              |
+| UX-003          | `RhythmEditorScreen.tsx:143` "저장하고 연습하기" CTA + `usePreventRemove(isDirty)` draft 보호(UX-004 동시 해소) |
+| UX-002          | `selectTimeSignature(numerator, denominator)`로 계약 일반화                                                     |
+| UI-002 / UI-003 | `useMetronomeViewModel.ts`가 `calculateBeatPositions`로부터 `accentIndices`·`beatCount` 파생                    |
+| SEC-002         | `MmkvSettingsStore`는 실제 MMKV 어댑터가 되고, 기기 프로덕션은 `SqliteSettingsStore` 사용                       |
+| ACR-008         | 카드 삭제·이미지 교체 시 파일 정리(`createPracticeSession.ts:188-218`). 앱 전용 디렉터리 밖은 삭제하지 않음     |
+
+### 남은 릴리스 차단 이슈
+
+1. **AUD-001** — 네이티브 오디오 미구현. `IMPLEMENTATION_STATUS.md`가 그대로 선언 중이며 메트로놈·연습 재생·튜너가 소리를 내지 못한다. **단독으로 RC를 막는다.**
+2. **네이티브 빌드 미검증** — `npm run build`는 JS 번들(`expo export`)만 검증한다. Xcode/Gradle 컴파일·실기기 실행은 여전히 미검증이다.
+
+### 남은 비차단 항목
+
+| ID         | 상태                                                                                                 | 담당        |
+| ---------- | ---------------------------------------------------------------------------------------------------- | ----------- |
+| ACR-004    | beat 이벤트 빈도·드롭 정책 문서 없음                                                                 | Codex       |
+| ACR-005    | 센트 변환이 도메인에 없음. `TunerScreen.tsx:23-28`이 status로부터 `1/0.5/0`을 역산 중                | Codex       |
+| ACR-006    | overlap 시 `remainingTicks` 의미 미정리 (`validation.ts:79-88` 변경 없음)                            | Codex       |
+| ACR-007    | 6/8 복합 박자 그룹핑 미도입 (`beats.ts` 변경 없음)                                                   | Codex       |
+| ACR-008c/d | 고아 이미지 정리 경로, `DATA_FLOW.md` 이미지 수명주기 정책                                           | Codex       |
+| ACR-009    | 오디오 경로 JS 타이머 금지 lint 규칙 미도입 (`eslint.config.mjs`에 규칙 없음)                        | Codex       |
+| A11Y-001   | `TopAppBar`·`BottomNavigation`은 `react-native-safe-area-context`로 이전. `BottomSheet.tsx:9`만 남음 | Antigravity |
+| A11Y-004   | `isReduceMotionEnabled` 구독 0건                                                                     | Antigravity |
+| UX-006     | 영어 접근성 라벨 잔존: `Close`, `Retry`, `Rotate`, `Confirm`, `Back`                                 | Antigravity |
+| DOC-001    | `docs/design/`에 `UI_CONTRACTS.md`만 존재. `DESIGN_SYSTEM.md`/`UX_FLOW.md`/`SCREEN_SPEC.md` 미작성   | Antigravity |
+| 번들       | `@expo/vector-icons`가 아이콘 폰트를 전부 포함(실사용 `Feather` 하나)                                | Antigravity |
+
+### Release Candidate 판정 (2026-08-07)
+
+**여전히 No.** 다만 차단 사유가 "제품이 조립되지 않음"에서 **"네이티브 오디오·실기기 검증 부재"** 하나로 좁혀졌다. 배선·저장·이미지 파이프라인·권한 선언은 코드상 성립한다.
+
+**mock을 구현으로 계산하지 않았다**: 위 게이트 통과는 TypeScript 계약과 상태 동작을 증명할 뿐, 오디오 지연·누적 타이밍 오차·마이크 품질·크롭 품질을 증명하지 않는다.
 
 ---
 

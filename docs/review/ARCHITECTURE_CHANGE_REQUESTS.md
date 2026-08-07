@@ -22,6 +22,22 @@ Claude records architecture changes that should not be applied as an incidental 
 > 2026-08-06 Claude 통합 검수에서 제기됨. 근거는 `docs/review/REVIEW_REPORT.md`.
 > 이 요청들은 Claude가 임의로 적용하지 않았다 — 도메인 모델·네이티브 계약·저장 구조·제품 플로우 변경에 해당하기 때문이다.
 
+### 2026-08-07 상태 요약 (기준 커밋 `9878cee`)
+
+| ID      | 상태        | 근거                                                                                            |
+| ------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| ACR-001 | Implemented | `apps/mobile/src/app/createAppContainer.ts`, `navigation/RootNavigator.tsx`의 `Connected*` 화면 |
+| ACR-002 | Implemented | `features/editor/useRhythmEditorViewModel.ts` (`selectToken`/`moveToken`/`undo`/`redo`/`save`)  |
+| ACR-003 | Implemented | `features/editor/RhythmEditorScreen.tsx:143` "저장하고 연습하기" CTA                            |
+| ACR-004 | Proposed    | 발행 빈도·드롭 정책 문서 없음                                                                   |
+| ACR-005 | Proposed    | `packages/domain`에 센트 변환 함수 없음. 계산이 `features/tuner/useTunerViewModel.ts`에 남음    |
+| ACR-006 | Proposed    | `packages/domain/src/validation.ts:79-88` 변경 없음                                             |
+| ACR-007 | Proposed    | `packages/domain/src/beats.ts` 변경 없음                                                        |
+| ACR-008 | Partial     | 삭제·교체 시 파일 정리와 앱 전용 디렉터리는 구현. 고아 이미지 정리와 `DATA_FLOW.md` 정책 미작성 |
+| ACR-009 | Proposed    | `eslint.config.mjs`에 제한 규칙 없음                                                            |
+
+검증: lint 0 / typecheck 통과 / vitest 96 / jest 37 / `expo export` ios+android 성공.
+
 ### ACR-001: 애플리케이션 배선을 위한 composition root 도입
 
 - Discoverer: Claude
@@ -33,7 +49,7 @@ Claude records architecture changes that should not be applied as an incidental 
 - Impact: Application / UI / Test
 - Breaking change: No (신규 연결)
 - Decision owner: Codex
-- Status: Proposed
+- Status: Implemented (2026-08-07, `9878cee`) — `createAppContainer.ts`/`createDeviceAppContainer.ts`가 composition root이며 10개 화면 전부 `Connected*` 래퍼로 실제 store·adapter에 연결됨. `create*PreviewViewModel`은 테스트·preview 전용으로 남음
 
 ### ACR-002: RhythmEditorViewModel 계약 확장 (탭·드래그 입력 경로)
 
@@ -46,7 +62,7 @@ Claude records architecture changes that should not be applied as an incidental 
 - Impact: Application / UI / Test
 - Breaking change: No (추가)
 - Decision owner: Codex
-- Status: Proposed
+- Status: Implemented (2026-08-07, `9878cee`) — `useRhythmEditorViewModel.ts`가 `selectToken`/`insertAt`/`moveToken`/`deleteToken`/`undo`/`redo`/`save`를 제공하고 `createRhythmEditorStore`에 히스토리 스택이 추가됨
 
 ### ACR-003: 저장(save) 액션의 배치 결정
 
@@ -59,7 +75,7 @@ Claude records architecture changes that should not be applied as an incidental 
 - Impact: UI / Application / Storage
 - Breaking change: No
 - Decision owner: Codex (+ Antigravity, 제품 플로우이므로 공동 확인)
-- Status: Proposed
+- Status: Implemented (2026-08-07, `9878cee`) — 명시적 저장을 편집기에 배치했다. 자동 저장은 도입하지 않았으므로 `STATE_MODEL.md`의 "explicit save action" 불변식이 유지된다. 이탈 시 `usePreventRemove(isDirty)`로 draft를 보호한다 (`ConnectedRhythmEditorScreen.tsx:33-35`)
 
 ### ACR-004: BeatEvent 발행 빈도·드롭 정책 명문화
 
@@ -124,7 +140,7 @@ Claude records architecture changes that should not be applied as an incidental 
 - Impact: Application / Infrastructure / Storage
 - Breaking change: No
 - Decision owner: Codex
-- Status: Proposed
+- Status: Partial (2026-08-07, `9878cee`) — (a)(b) 완료: `createPracticeSession.ts:188-218`이 카드 삭제·이미지 교체 시 파일을 정리하고, `ExpoImageAssetStore`가 앱 전용 디렉터리 밖 URI를 삭제하지 않는다. (c) 앱 시작 시 고아 이미지 정리와 (d) `DATA_FLOW.md` 정책 문서화는 미완
 
 ### ACR-009: 오디오 스케줄링용 JS 타이머 금지를 lint로 강제
 

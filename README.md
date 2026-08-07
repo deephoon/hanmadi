@@ -4,14 +4,16 @@
 
 ## 현재 범위
 
-- 촬영 → 크롭 → 마디 설정 → 리듬 입력 → 연습 화면의 타입 안전한 골격
+- 촬영 → 크롭 → 마디 설정 → 리듬 입력 → 저장 → 연습으로 이어지는 연결된 플로우
 - 정수 Tick 기반 마디 검증·편집 도메인
 - SQLite 카드 저장소와 SQLite key-value 설정 adapter
 - 메트로놈·튜너 TurboModule 계약과 deterministic mock
 - React Navigation 기반 3개 root tab과 8개 연습 stack route
 - 디자인 토큰 schema와 교체 가능한 기반 컴포넌트 계약
 
-AVAudioEngine, Oboe, 네이티브 피치 검출, VisionKit/ML Kit adapter는 아직 구현되지 않았습니다. 현재 mock은 소리·마이크·카메라 또는 오디오 정확도를 제공하지 않습니다.
+AVAudioEngine, Oboe, 네이티브 피치 검출은 아직 구현되지 않았습니다. 오디오 mock은 소리·마이크·오디오 정확도를 제공하지 않으며, 네이티브 구현이 없으면 화면은 `unavailable` 상태를 표시합니다.
+
+촬영·크롭은 VisionKit/ML Kit 문서 스캐너가 아니라 OS 이미지 픽커·편집기와 Expo image manipulator로 동작합니다.
 
 ## 요구 환경
 
