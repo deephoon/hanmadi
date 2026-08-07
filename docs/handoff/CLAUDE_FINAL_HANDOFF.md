@@ -24,6 +24,18 @@
 
 실패로 전환된 기존 테스트는 없다. 소스에 남은 `TODO`/`FIXME` 0건.
 
+### CI 네이티브 빌드 결과 (PR #2, run 31158346774, 커밋 `dbe6d58`)
+
+| Job             | 결과        | 의미                                                                      |
+| --------------- | ----------- | ------------------------------------------------------------------------- |
+| `ios-build`     | **success** | `pod install` + `xcodebuild -sdk iphonesimulator` 실제 컴파일             |
+| `android-build` | **success** | `./gradlew :app:assembleDebug` 실제 컴파일                                |
+| 나머지 6개 job  | success     | lint / typecheck / unit-test / ui-test / dependency-audit / bundle-export |
+
+**이로써 "네이티브 컴파일 미검증"은 해소된다.** 남은 미검증 영역은 실기기 실행·오디오 타이밍·권한 대화상자이며, 이는 네이티브 오디오 구현(AUD-001) 이후에만 측정 가능하다.
+
+직전 실행(`b42a891`)의 `android-build`는 실패가 아니라 `cancelled`였다 — 후속 push가 `concurrency.cancel-in-progress`로 취소시킨 것이다.
+
 ### 해소된 P0 (근거 확인 완료)
 
 | ID              | 근거                                                                                                            |
@@ -43,7 +55,13 @@
 ### 남은 릴리스 차단 이슈
 
 1. **AUD-001** — 네이티브 오디오 미구현. `IMPLEMENTATION_STATUS.md`가 그대로 선언 중이며 메트로놈·연습 재생·튜너가 소리를 내지 못한다. **단독으로 RC를 막는다.**
-2. **네이티브 빌드 미검증** — `npm run build`는 JS 번들(`expo export`)만 검증한다. Xcode/Gradle 컴파일·실기기 실행은 여전히 미검증이다.
+2. **실기기 미검증** — CI가 양 플랫폼 네이티브 컴파일까지는 통과시켰으나, 실기기 실행·오디오 지연·권한 대화상자·인터럽트 시나리오는 여전히 측정되지 않았다.
+
+### 부수 발견 (2026-08-07, 웹 미리보기 실기 확인)
+
+`expo start --web`으로 앱을 띄워 홈·메트로놈 화면을 실제로 렌더링했다. 화면·네비게이션·빈 상태는 정상 동작하며 콘솔 오류 0건(react-native-web deprecation 경고만 존재).
+
+메트로놈 탭에서 사용자에게 노출된 문구가 **`The native metronome module is not linked in this build`** — 영어이고 개발자용 표현이다. `NativeAudioUnavailableError`의 메시지가 그대로 UI 배너로 전달되고 있다. UX-006(영어·개발 문자열)의 추가 사례이며, 도메인/네이티브 오류 메시지와 사용자 카피를 분리해야 한다. 담당은 Antigravity(카피)와 Codex(오류 타입 → 사용자 사유 매핑) 공동이다.
 
 ### 남은 비차단 항목
 
