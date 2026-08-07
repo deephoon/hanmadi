@@ -1,6 +1,9 @@
 export type MetronomeViewModel = {
   readonly bpm: number;
   readonly meterLabel: string;
+  /** Derived from the domain time signature so the screen never hardcodes a meter. */
+  readonly beatCount: number;
+  readonly accentIndices: readonly number[];
   readonly status:
     "idle" | "preparing" | "playing" | "paused" | "suspended" | "error";
   readonly currentBeatIndex: number | null;
@@ -19,6 +22,8 @@ export function createMetronomePreviewViewModel(
   return {
     bpm: 80,
     meterLabel: "4/4",
+    beatCount: 4,
+    accentIndices: [0],
     status: "idle",
     currentBeatIndex: null,
     message: null,

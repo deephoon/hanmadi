@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
+import { BottomNavigation } from "../components";
 import { ScoreCaptureScreen } from "../features/capture/ScoreCaptureScreen";
 import { createScoreCapturePreviewViewModel } from "../features/capture/viewModel";
 import { ScoreCropScreen } from "../features/crop/ScoreCropScreen";
@@ -10,7 +11,7 @@ import { RhythmEditorScreen } from "../features/editor/RhythmEditorScreen";
 import { createRhythmEditorPreviewViewModel } from "../features/editor/viewModel";
 import { MeasureLibraryScreen } from "../features/library/MeasureLibraryScreen";
 import { createMeasureLibraryPreviewViewModel } from "../features/library/viewModel";
-import { MetronomeScreen } from "../features/metronome/MetronomeScreen";
+import { ConnectedMetronomeScreen } from "../features/metronome/ConnectedMetronomeScreen";
 import { PracticePlayerScreen } from "../features/player/PracticePlayerScreen";
 import { PracticeHomeScreen } from "../features/practice/PracticeHomeScreen";
 import { createPracticeHomePreviewViewModel } from "../features/practice/viewModel";
@@ -123,22 +124,23 @@ export function PracticeNavigator({
 export function RootNavigator() {
   return (
     <NavigationContainer>
-      <Tab.Navigator screenOptions={{ headerShown: false }}>
-        <Tab.Screen
-          name="PracticeTab"
-          component={PracticeNavigator}
-          options={{ title: "연습" }}
-        />
-        <Tab.Screen
-          name="MetronomeTab"
-          component={MetronomeScreen}
-          options={{ title: "메트로놈" }}
-        />
-        <Tab.Screen
-          name="TunerTab"
-          component={TunerScreen}
-          options={{ title: "튜너" }}
-        />
+      <Tab.Navigator
+        screenOptions={{ headerShown: false }}
+        tabBar={({ state, navigation }) => (
+          <BottomNavigation
+            items={[
+              { key: "PracticeTab", label: "연습", iconName: "music" },
+              { key: "MetronomeTab", label: "메트로놈", iconName: "clock" },
+              { key: "TunerTab", label: "튜너", iconName: "activity" },
+            ]}
+            selectedKey={state.routeNames[state.index] ?? ""}
+            onSelect={(key) => navigation.navigate(key)}
+          />
+        )}
+      >
+        <Tab.Screen name="PracticeTab" component={PracticeNavigator} />
+        <Tab.Screen name="MetronomeTab" component={ConnectedMetronomeScreen} />
+        <Tab.Screen name="TunerTab" component={TunerScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );

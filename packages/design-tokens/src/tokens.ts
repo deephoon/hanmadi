@@ -32,22 +32,39 @@ export type ColorTokens = {
     readonly warning: ColorTokenValue;
     readonly error: ColorTokenValue;
   };
+  readonly accentBeat: ColorTokenValue;
   readonly overlay: ColorTokenValue;
 };
 
 export type TypographyStyleToken = {
   readonly fontFamily: string;
   readonly fontSize: DimensionTokenValue;
-  readonly fontWeight: string;
+  readonly fontWeight:
+    | "normal"
+    | "bold"
+    | "100"
+    | "200"
+    | "300"
+    | "400"
+    | "500"
+    | "600"
+    | "700"
+    | "800"
+    | "900";
   readonly letterSpacing: DimensionTokenValue;
   readonly lineHeight: DimensionTokenValue;
 };
 
 export type TypographyTokens = {
-  readonly display: TypographyStyleToken;
+  readonly displayTempo: TypographyStyleToken;
+  readonly headingLarge: TypographyStyleToken;
+  readonly headingMedium: TypographyStyleToken;
   readonly title: TypographyStyleToken;
   readonly body: TypographyStyleToken;
+  readonly bodyStrong: TypographyStyleToken;
   readonly label: TypographyStyleToken;
+  readonly caption: TypographyStyleToken;
+  readonly countVoice: TypographyStyleToken;
   readonly numeric: TypographyStyleToken;
 };
 

@@ -1,5 +1,3 @@
-import type { MMKV } from "react-native-mmkv";
-
 import type {
   SettingsStore,
   SettingValue,
@@ -13,11 +11,12 @@ function isSettingValue(value: unknown): value is SettingValue {
   );
 }
 
+// Temporary in-memory implementation for Expo Go UI testing
 export class MmkvSettingsStore implements SettingsStore {
-  constructor(private readonly storage: MMKV) {}
+  private readonly storage = new Map<string, string>();
 
   get(key: string): SettingValue | undefined {
-    const encoded = this.storage.getString(key);
+    const encoded = this.storage.get(key);
     if (encoded === undefined) return undefined;
 
     const decoded: unknown = JSON.parse(encoded);
@@ -31,6 +30,6 @@ export class MmkvSettingsStore implements SettingsStore {
   }
 
   remove(key: string): boolean {
-    return this.storage.remove(key);
+    return this.storage.delete(key);
   }
 }

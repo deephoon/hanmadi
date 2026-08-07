@@ -1,11 +1,14 @@
-import { Text } from "react-native";
-
+import React from "react";
+import { View, StyleSheet, Text } from "react-native";
 import {
-  ActionButton,
-  ScreenScaffold,
-  StateMessage,
-} from "../../components/primitives";
+  TopAppBar,
+  PrimaryCTA,
+  StatusBanner,
+  TunerGauge,
+  PitchConfidence,
+} from "../../components";
 import { createTunerPreviewViewModel, type TunerViewModel } from "./viewModel";
+import { useTheme } from "../../design-system/ThemeProvider";
 
 export type TunerScreenProps = {
   readonly viewModel?: TunerViewModel;
@@ -13,27 +16,77 @@ export type TunerScreenProps = {
 
 export function TunerScreen({ viewModel }: TunerScreenProps) {
   const model = viewModel ?? createTunerPreviewViewModel();
+  const theme = useTheme();
   const isListening = model.status.startsWith("listening");
+
+  const confidence =
+    model.status === "listening-stable"
+      ? 1
+      : model.status === "listening-unstable"
+        ? 0.5
+        : 0;
+
   return (
-    <ScreenScaffold title="튜너">
-      {model.noteName ? <Text>{model.noteName}</Text> : null}
-      {model.frequencyHz === null ? null : (
-        <Text>{model.frequencyHz.toFixed(1)} Hz</Text>
-      )}
-      {model.cents === null ? null : (
-        <Text>
-          {model.cents > 0 ? "+" : ""}
-          {model.cents}¢
-        </Text>
-      )}
-      <StateMessage
-        message={model.message}
-        status={model.status === "error" ? "error" : "info"}
-      />
-      <ActionButton
-        label={isListening ? "정지" : "시작"}
-        onPress={isListening ? model.stop : model.start}
-      />
-    </ScreenScaffold>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.colors.background.canvas },
+      ]}
+    >
+      <TopAppBar title="튜너" />
+
+      <View
+        style={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.lg,
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {model.message ? (
+          <StatusBanner
+            title={model.message}
+            status={model.status === "error" ? "error" : "info"}
+          />
+        ) : null}
+
+        <View style={{ marginVertical: theme.spacing.xxl }}>
+          <TunerGauge cents={model.cents ?? 0} note={model.noteName ?? "--"} />
+        </View>
+
+        {model.frequencyHz !== null && (
+          <Text
+            style={[
+              theme.typography.label,
+              { color: theme.colors.content.secondary },
+            ]}
+          >
+            {model.frequencyHz.toFixed(1)} Hz
+          </Text>
+        )}
+
+        <View
+          style={{ width: "100%", maxWidth: 200, marginTop: theme.spacing.xl }}
+        >
+          <PitchConfidence confidence={confidence} />
+        </View>
+      </View>
+
+      <View
+        style={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}
+      >
+        <PrimaryCTA
+          label={isListening ? "정지" : "시작"}
+          onPress={isListening ? model.stop : model.start}
+        />
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

@@ -47,7 +47,9 @@ describe("screen state contracts", () => {
       />,
     );
 
-    await fireEvent.press(screen.getByText("쉼표로 채우기"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: /쉼표로 채우기/ }),
+    );
     expect(fillRemainingWithRest).toHaveBeenCalledTimes(1);
   });
 

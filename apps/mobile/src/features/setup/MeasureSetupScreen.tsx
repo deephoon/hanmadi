@@ -1,38 +1,109 @@
-import { Text } from "react-native";
-
+import React from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
+import type { CountMode } from "@hanmadi/domain";
+import type { SegmentOption } from "@hanmadi/design-tokens";
 import {
-  ActionButton,
-  ScreenScaffold,
-  StateMessage,
-} from "../../components/primitives";
+  TopAppBar,
+  PrimaryCTA,
+  NumberStepper,
+  SegmentedControl,
+  TempoDisplay,
+  StatusBanner,
+} from "../../components";
 import {
   createMeasureSetupPreviewViewModel,
   type MeasureSetupViewModel,
 } from "./viewModel";
+import { useTheme } from "../../design-system/ThemeProvider";
 
 export type MeasureSetupScreenProps = {
   readonly viewModel?: MeasureSetupViewModel;
 };
 
+// Values must stay inside the domain CountMode union — the repository rejects anything
+// else as corrupt on save. Labels are Antigravity-owned copy.
+const COUNT_MODE_OPTIONS: readonly SegmentOption<CountMode>[] = [
+  { label: "숫자", value: "number" },
+  { label: "리듬 말", value: "rhythm" },
+  { label: "둘 다", value: "both" },
+];
+
 export function MeasureSetupScreen({ viewModel }: MeasureSetupScreenProps) {
   const model = viewModel ?? createMeasureSetupPreviewViewModel();
+  const theme = useTheme();
+
   return (
-    <ScreenScaffold
-      title="연습 설정"
-      description="기본값으로 바로 시작해도 됩니다."
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.colors.background.canvas },
+      ]}
     >
-      <Text>{model.title}</Text>
-      <Text>{model.bpm} BPM</Text>
-      <ActionButton label="BPM 1 낮추기" onPress={model.decrementBpm} />
-      <ActionButton label="BPM 1 높이기" onPress={model.incrementBpm} />
-      <Text>몇 박자인가요? {model.meterLabel}</Text>
-      <ActionButton label="4/4" onPress={model.selectFourFour} />
-      <ActionButton label="6/8" onPress={model.selectSixEight} />
-      <Text>세는 방법: {model.countMode}</Text>
-      {model.errorMessage ? (
-        <StateMessage message={model.errorMessage} status="error" />
-      ) : null}
-      <ActionButton label="리듬 만들기" onPress={model.continueToEditor} />
-    </ScreenScaffold>
+      <TopAppBar title="연습 설정" />
+      <ScrollView
+        contentContainerStyle={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.xl,
+        }}
+      >
+        {model.errorMessage ? (
+          <StatusBanner status="error" title={model.errorMessage} />
+        ) : null}
+
+        <View style={{ alignItems: "center" }}>
+          <TempoDisplay
+            bpm={model.bpm}
+            label="템포 설정"
+            size="prominent"
+            isChanging={false}
+          />
+        </View>
+
+        <NumberStepper
+          label="BPM 조절"
+          value={model.bpm}
+          minimum={20}
+          maximum={300}
+          step={1}
+          isDisabled={false}
+          decrementAccessibilityLabel="BPM 감소"
+          incrementAccessibilityLabel="BPM 증가"
+          onChange={(newVal) => {
+            if (newVal > model.bpm) model.incrementBpm();
+            else if (newVal < model.bpm) model.decrementBpm();
+          }}
+        />
+
+        <SegmentedControl
+          label="박자표"
+          value={model.meterLabel}
+          options={[
+            { label: "4/4", value: "4/4" },
+            { label: "6/8", value: "6/8" },
+          ]}
+          onChange={(val) => {
+            if (val === "4/4") model.selectFourFour();
+            else if (val === "6/8") model.selectSixEight();
+          }}
+        />
+
+        <SegmentedControl<CountMode>
+          label="세는 방법"
+          value={model.countMode}
+          options={COUNT_MODE_OPTIONS}
+          onChange={model.selectCountMode}
+        />
+      </ScrollView>
+
+      <View style={{ padding: theme.spacing.lg }}>
+        <PrimaryCTA label="리듬 만들기" onPress={model.continueToEditor} />
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

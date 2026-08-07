@@ -1,14 +1,16 @@
-import { Text } from "react-native";
-
+import React from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
 import {
-  ActionButton,
-  ScreenScaffold,
-  StateMessage,
-} from "../../components/primitives";
+  TopAppBar,
+  NumberStepper,
+  StatusBanner,
+  AppButton,
+} from "../../components";
 import {
   createSettingsPreviewViewModel,
   type SettingsViewModel,
 } from "./viewModel";
+import { useTheme } from "../../design-system/ThemeProvider";
 
 export type SettingsScreenProps = {
   readonly viewModel?: SettingsViewModel;
@@ -16,25 +18,74 @@ export type SettingsScreenProps = {
 
 export function SettingsScreen({ viewModel }: SettingsScreenProps) {
   const model = viewModel ?? createSettingsPreviewViewModel();
+  const theme = useTheme();
+
   return (
-    <ScreenScaffold title="설정">
-      <Text>기본 BPM: {model.defaultBpm}</Text>
-      <ActionButton
-        label="기본 BPM 낮추기"
-        onPress={model.decrementDefaultBpm}
-      />
-      <ActionButton
-        label="기본 BPM 높이기"
-        onPress={model.incrementDefaultBpm}
-      />
-      <Text>기준음 A4: {model.referenceA4Hz} Hz</Text>
-      <ActionButton label="기준음 낮추기" onPress={model.decrementReference} />
-      <ActionButton label="기준음 높이기" onPress={model.incrementReference} />
-      <ActionButton
-        label={`화면 켜짐 유지 ${model.keepScreenAwake ? "끄기" : "켜기"}`}
-        onPress={model.toggleKeepScreenAwake}
-      />
-      {model.message ? <StateMessage message={model.message} /> : null}
-    </ScreenScaffold>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.colors.background.canvas },
+      ]}
+    >
+      <TopAppBar title="설정" />
+
+      <ScrollView
+        contentContainerStyle={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.xl,
+        }}
+      >
+        {model.message ? (
+          <StatusBanner title={model.message} status="info" />
+        ) : null}
+
+        <NumberStepper
+          label="기본 BPM"
+          value={model.defaultBpm}
+          minimum={20}
+          maximum={300}
+          step={1}
+          isDisabled={false}
+          decrementAccessibilityLabel="기본 BPM 감소"
+          incrementAccessibilityLabel="기본 BPM 증가"
+          onChange={(newVal) => {
+            if (newVal > model.defaultBpm) model.incrementDefaultBpm();
+            else if (newVal < model.defaultBpm) model.decrementDefaultBpm();
+          }}
+        />
+
+        <NumberStepper
+          label="기준음 A4 (Hz)"
+          value={model.referenceA4Hz}
+          minimum={410}
+          maximum={450}
+          step={1}
+          isDisabled={false}
+          decrementAccessibilityLabel="기준음 감소"
+          incrementAccessibilityLabel="기준음 증가"
+          onChange={(newVal) => {
+            if (newVal > model.referenceA4Hz) model.incrementReference();
+            else if (newVal < model.referenceA4Hz) model.decrementReference();
+          }}
+        />
+
+        <View style={{ marginTop: theme.spacing.lg }}>
+          <AppButton
+            label={`화면 켜짐 유지 ${model.keepScreenAwake ? "켜짐" : "꺼짐"}`}
+            intent="secondary"
+            size="large"
+            isDisabled={false}
+            isLoading={false}
+            onPress={model.toggleKeepScreenAwake}
+          />
+        </View>
+      </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

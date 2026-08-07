@@ -201,3 +201,131 @@ describe("MockNativeTuner", () => {
     },
   );
 });
+
+describe("metronome configuration validation", () => {
+  function prepared(): MockNativeMetronome {
+    const metronome = new MockNativeMetronome();
+    void metronome.prepare();
+    return metronome;
+  }
+
+  it("accepts the documented BPM boundaries and rejects everything outside", () => {
+    const metronome = prepared();
+    expect(() => metronome.start({ ...baseConfig, bpm: 30 })).not.toThrow();
+
+    metronome.stop();
+    expect(() => metronome.start({ ...baseConfig, bpm: 300 })).not.toThrow();
+
+    metronome.stop();
+    for (const bpm of [29, 301, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => metronome.start({ ...baseConfig, bpm })).toThrow(
+        AudioContractError,
+      );
+    }
+  });
+
+  it("requires the accent pattern to match numerator times subdivision", () => {
+    const metronome = prepared();
+    expect(() =>
+      metronome.start({ ...baseConfig, subdivision: 2, accents: [1, 0, 0, 0] }),
+    ).toThrow(AudioContractError);
+
+    expect(() =>
+      metronome.start({
+        ...baseConfig,
+        subdivision: 2,
+        accents: [1, 0, 0, 0, 0, 0, 0, 0],
+      }),
+    ).not.toThrow();
+  });
+
+  it("rejects a non-positive or fractional subdivision", () => {
+    const metronome = prepared();
+    for (const subdivision of [0, -1, 1.5]) {
+      expect(() =>
+        metronome.start({
+          ...baseConfig,
+          subdivision,
+          accents: baseConfig.accents,
+        }),
+      ).toThrow(AudioContractError);
+    }
+  });
+
+  it("rejects an unsupported denominator and a blank sound id", () => {
+    const metronome = prepared();
+    expect(() => metronome.start({ ...baseConfig, denominator: 3 })).toThrow(
+      AudioContractError,
+    );
+    expect(() => metronome.start({ ...baseConfig, soundId: "  " })).toThrow(
+      AudioContractError,
+    );
+  });
+
+  it("rejects an out-of-range BPM update without changing the reported state", async () => {
+    const metronome = prepared();
+    metronome.start(baseConfig);
+
+    expect(() => metronome.updateBpm(301)).toThrow(AudioContractError);
+    await expect(metronome.getPlaybackState()).resolves.toMatchObject({
+      status: "playing",
+      bpm: 80,
+    });
+  });
+});
+
+describe("tuner configuration validation", () => {
+  function preparedTuner(): MockNativeTuner {
+    const tuner = new MockNativeTuner();
+    void tuner.prepare();
+    return tuner;
+  }
+
+  const baseTunerConfig = {
+    referenceA4Hz: 440,
+    minimumFrequencyHz: 40,
+    maximumFrequencyHz: 2000,
+  };
+
+  it("accepts the documented reference frequency boundaries", () => {
+    const tuner = preparedTuner();
+    expect(() =>
+      tuner.start({ ...baseTunerConfig, referenceA4Hz: 400 }),
+    ).not.toThrow();
+
+    tuner.stop();
+    expect(() =>
+      tuner.start({ ...baseTunerConfig, referenceA4Hz: 480 }),
+    ).not.toThrow();
+
+    tuner.stop();
+    for (const referenceA4Hz of [399, 481, Number.NaN]) {
+      expect(() => tuner.start({ ...baseTunerConfig, referenceA4Hz })).toThrow(
+        AudioContractError,
+      );
+    }
+  });
+
+  it("rejects an inverted or non-positive analysis range", () => {
+    const tuner = preparedTuner();
+    expect(() =>
+      tuner.start({
+        ...baseTunerConfig,
+        minimumFrequencyHz: 2000,
+        maximumFrequencyHz: 40,
+      }),
+    ).toThrow(AudioContractError);
+
+    expect(() =>
+      tuner.start({ ...baseTunerConfig, minimumFrequencyHz: 0 }),
+    ).toThrow(AudioContractError);
+  });
+
+  it("rejects an out-of-range reference frequency change while listening", () => {
+    const tuner = preparedTuner();
+    tuner.start(baseTunerConfig);
+
+    expect(() => tuner.setReferenceFrequency(520)).toThrow(AudioContractError);
+    expect(() => tuner.setReferenceFrequency(442)).not.toThrow();
+  });
+});

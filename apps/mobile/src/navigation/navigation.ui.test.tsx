@@ -1,21 +1,41 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+} from "@react-navigation/native";
 import { describe, expect, it } from "@jest/globals";
 
+import { AppContainerProvider } from "../app/AppContainerProvider";
+import { createAppContainer } from "../app/createAppContainer";
 import { PracticeNavigator, RootNavigator } from "./RootNavigator";
-import { PRACTICE_ROUTE_NAMES, type PracticeRouteName } from "./types";
+import { PRACTICE_ROUTE_NAMES, type PracticeStackParamList } from "./types";
+
+// These tests assert route registration and tab selection, not screen copy.
+// Copy is Antigravity-owned and is not listed among the immutable contracts in
+// docs/design/UI_CONTRACTS.md, so anchoring on it makes the suite fail on every
+// wording change. See TST-001 in docs/review/REVIEW_REPORT.md.
 
 describe("RootNavigator", () => {
   it("switches among the three root tools", async () => {
-    await render(<RootNavigator />);
+    await render(
+      <AppContainerProvider container={createAppContainer({ mode: "mock" })}>
+        <RootNavigator />
+      </AppContainerProvider>,
+    );
 
-    expect(screen.getByText("오늘 어떤 부분을 연습할까요?")).toBeTruthy();
+    expect(
+      screen.getByRole("tab", { name: "연습", selected: true }),
+    ).toBeTruthy();
 
-    await fireEvent.press(screen.getByText("메트로놈"));
-    expect(screen.getByText("빠르기와 박자를 맞춰보세요.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "메트로놈" }));
+    expect(
+      screen.getByRole("tab", { name: "메트로놈", selected: true }),
+    ).toBeTruthy();
 
-    await fireEvent.press(screen.getByText("튜너"));
-    expect(screen.getByText("악기 소리를 내주세요.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "튜너" }));
+    expect(
+      screen.getByRole("tab", { name: "튜너", selected: true }),
+    ).toBeTruthy();
   });
 });
 
@@ -23,24 +43,16 @@ describe("PracticeNavigator", () => {
   it.each(PRACTICE_ROUTE_NAMES)(
     "registers and renders the %s screen",
     async (routeName) => {
-      const expectedTitle: Record<PracticeRouteName, string> = {
-        PracticeHome: "오늘 어떤 부분을 연습할까요?",
-        ScoreCapture: "악보 한 마디 찍기",
-        ScoreCrop: "한 마디 고르기",
-        MeasureSetup: "연습 설정",
-        RhythmEditor: "리듬 만들기",
-        PracticePlayer: "따라 하기",
-        MeasureLibrary: "내 마디",
-        Settings: "설정",
-      };
+      const navigationRef =
+        createNavigationContainerRef<PracticeStackParamList>();
 
       await render(
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <PracticeNavigator initialRouteName={routeName} />
         </NavigationContainer>,
       );
 
-      expect(screen.getByText(expectedTitle[routeName])).toBeTruthy();
+      expect(navigationRef.getCurrentRoute()?.name).toBe(routeName);
     },
   );
 });

@@ -1,14 +1,17 @@
-import { Text } from "react-native";
-
+import React from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
 import {
-  ActionButton,
-  ScreenScaffold,
-  StateMessage,
-} from "../../components/primitives";
+  TopAppBar,
+  PrimaryCTA,
+  StatusBanner,
+  BeatIndicator,
+  TempoDisplay,
+} from "../../components";
 import {
   createPracticePlayerPreviewViewModel,
   type PracticePlayerViewModel,
 } from "./viewModel";
+import { useTheme } from "../../design-system/ThemeProvider";
 
 export type PracticePlayerScreenProps = {
   readonly viewModel?: PracticePlayerViewModel;
@@ -16,28 +19,69 @@ export type PracticePlayerScreenProps = {
 
 export function PracticePlayerScreen({ viewModel }: PracticePlayerScreenProps) {
   const model = viewModel ?? createPracticePlayerPreviewViewModel();
+  const theme = useTheme();
+
   return (
-    <ScreenScaffold title="따라 하기" description={model.title}>
-      <Text>{model.bpm} BPM</Text>
-      <Text>
-        현재 박:{" "}
-        {model.currentBeatIndex === null ? "대기" : model.currentBeatIndex + 1}
-      </Text>
-      {model.message ? (
-        <StateMessage
-          message={model.message}
-          status={model.status === "error" ? "error" : "info"}
-        />
-      ) : null}
-      {model.status === "error" ? (
-        <ActionButton label="다시 시도" onPress={model.retry} />
-      ) : (
-        <ActionButton
-          label={model.isPlaying ? "일시정지" : "시작"}
-          isDisabled={model.status === "preparing"}
-          onPress={model.togglePlayback}
-        />
-      )}
-    </ScreenScaffold>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.colors.background.canvas },
+      ]}
+    >
+      <TopAppBar title={model.title} />
+
+      <ScrollView
+        contentContainerStyle={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.xl,
+        }}
+      >
+        {model.message ? (
+          <StatusBanner
+            title={model.message}
+            status={model.status === "error" ? "error" : "info"}
+          />
+        ) : null}
+
+        <View style={{ alignItems: "center", marginTop: theme.spacing.xxl }}>
+          <TempoDisplay
+            bpm={model.bpm}
+            label="현재 템포"
+            size="prominent"
+            isChanging={false}
+          />
+        </View>
+
+        <View style={{ alignItems: "center", marginTop: theme.spacing.lg }}>
+          <BeatIndicator
+            beatCount={4}
+            activeBeatIndex={model.currentBeatIndex}
+            accentIndices={[0]}
+            isPlaying={model.isPlaying}
+            accessibilityLabel="비트 진행 상태"
+          />
+        </View>
+      </ScrollView>
+
+      <View
+        style={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}
+      >
+        {model.status === "error" ? (
+          <PrimaryCTA label="다시 시도" onPress={model.retry} />
+        ) : (
+          <PrimaryCTA
+            label={model.isPlaying ? "일시정지" : "시작"}
+            isDisabled={model.status === "preparing"}
+            onPress={model.togglePlayback}
+          />
+        )}
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

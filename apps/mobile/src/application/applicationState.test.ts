@@ -171,3 +171,126 @@ describe("in-memory infrastructure contracts", () => {
     expect(settings.get("lastBpm")).toBeUndefined();
   });
 });
+
+describe("permission recovery transitions", () => {
+  it("separates a re-askable denial from a blocked permission", () => {
+    const permissions = createPermissionStore();
+
+    permissions.getState().beginRequest("microphone");
+    expect(permissions.getState().microphone.status).toBe("requesting");
+
+    permissions.getState().setDenied("microphone", true);
+    expect(permissions.getState().microphone).toEqual({
+      status: "denied",
+      canAskAgain: true,
+    });
+
+    permissions.getState().setDenied("microphone", false);
+    expect(permissions.getState().microphone).toEqual({
+      status: "blocked",
+      canAskAgain: false,
+    });
+  });
+
+  it("resets one permission without touching the others", () => {
+    const permissions = createPermissionStore();
+
+    permissions.getState().setGranted("camera");
+    permissions.getState().setDenied("photoLibrary", false);
+    permissions.getState().reset("camera");
+
+    expect(permissions.getState().camera).toEqual({
+      status: "unknown",
+      canAskAgain: true,
+    });
+    expect(permissions.getState().photoLibrary.status).toBe("blocked");
+  });
+});
+
+describe("editor draft recovery", () => {
+  it("restores the persisted baseline when the draft is discarded", () => {
+    const editor = createRhythmEditorStore();
+    const card = createCard();
+    editor.getState().open(card);
+
+    editor.getState().replaceEvents([]);
+    expect(editor.getState().isDirty).toBe(true);
+    expect(editor.getState().draft?.rhythmEvents).toHaveLength(0);
+
+    editor.getState().discard();
+    expect(editor.getState().isDirty).toBe(false);
+    expect(editor.getState().draft?.rhythmEvents).toEqual(card.rhythmEvents);
+    expect(editor.getState().draft).not.toBe(
+      editor.getState().persistedBaseline,
+    );
+  });
+
+  it("clears the draft when no baseline was ever persisted", () => {
+    const editor = createRhythmEditorStore();
+
+    editor.getState().discard();
+    expect(editor.getState().draft).toBeNull();
+    expect(editor.getState().validation).toBeNull();
+    expect(editor.getState().isDirty).toBe(false);
+  });
+
+  it("adopts a saved card as the new baseline", () => {
+    const editor = createRhythmEditorStore();
+    const card = createCard();
+    editor.getState().open(card);
+    editor.getState().replaceEvents([]);
+
+    const saved = { ...card, rhythmEvents: [] };
+    editor.getState().markSaved(saved);
+
+    expect(editor.getState().isDirty).toBe(false);
+    expect(editor.getState().persistedBaseline?.rhythmEvents).toHaveLength(0);
+  });
+});
+
+describe("practice flow guards", () => {
+  it("refuses to advance past a step whose input is missing", () => {
+    const flow = createPracticeFlowStore();
+
+    expect(() => flow.getState().completeCrop("file:///cropped.png")).toThrow();
+    expect(() => flow.getState().openPlayer()).toThrow();
+
+    flow.getState().selectSource("file:///source.png");
+    expect(() => flow.getState().selectSource("   ")).toThrow();
+    expect(flow.getState().step).toBe("crop");
+  });
+
+  it("records a crop failure without losing the source image or the step", () => {
+    const flow = createPracticeFlowStore();
+    flow.getState().selectSource("file:///source.png");
+
+    flow.getState().failCrop("한 마디를 잘라내지 못했습니다.");
+
+    expect(flow.getState().error).toEqual({
+      code: "crop-failed",
+      message: "한 마디를 잘라내지 못했습니다.",
+    });
+    expect(flow.getState().step).toBe("crop");
+    expect(flow.getState().sourceImageUri).toBe("file:///source.png");
+
+    flow.getState().completeCrop("file:///cropped.png");
+    expect(flow.getState().error).toBeNull();
+    expect(flow.getState().step).toBe("setup");
+  });
+
+  it("clears every step when the flow is reset", () => {
+    const flow = createPracticeFlowStore();
+    flow.getState().selectSource("file:///source.png");
+    flow.getState().completeCrop("file:///cropped.png");
+
+    flow.getState().reset();
+
+    expect(flow.getState()).toMatchObject({
+      step: "capture",
+      sourceImageUri: null,
+      croppedImageUri: null,
+      setup: null,
+      error: null,
+    });
+  });
+});

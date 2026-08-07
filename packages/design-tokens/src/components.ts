@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type ComponentTestProps = {
   readonly testID?: string;
 };
@@ -147,4 +149,56 @@ export type ErrorStateProps = ComponentTestProps & {
 export type LoadingStateProps = ComponentTestProps & {
   readonly accessibilityLabel: string;
   readonly message: string;
+};
+
+export type PrimaryCTAProps = ComponentTestProps & {
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly isDisabled?: boolean;
+};
+
+export type TopAppBarProps = ComponentTestProps & {
+  readonly title?: string;
+  readonly onBack?: () => void;
+  readonly rightAction?: ReactNode;
+};
+
+export type ChoiceChipProps = ComponentTestProps & {
+  readonly label: string;
+  readonly isSelected: boolean;
+  readonly onPress: () => void;
+};
+
+export type CountDisplayProps = ComponentTestProps & {
+  readonly count: number | string;
+  readonly label?: string;
+};
+
+export type RhythmPaletteProps = ComponentTestProps & {
+  readonly onSelect: (type: "note" | "rest", durationTicks: number) => void;
+};
+
+export type MeasureProgressProps = ComponentTestProps & {
+  readonly progress: number;
+};
+
+export type SoundLayerToggleProps = ComponentTestProps & {
+  readonly label: string;
+  readonly isEnabled: boolean;
+  readonly onToggle: (isEnabled: boolean) => void;
+};
+
+export type TunerGaugeProps = ComponentTestProps & {
+  readonly cents: number;
+  readonly note: string;
+};
+
+export type PitchConfidenceProps = ComponentTestProps & {
+  readonly confidence: number;
+};
+
+export type ImageCropToolbarProps = ComponentTestProps & {
+  readonly onRotate: () => void;
+  readonly onRetry: () => void;
+  readonly onConfirm: () => void;
 };

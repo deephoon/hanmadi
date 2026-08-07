@@ -230,3 +230,157 @@ describe("beat presentation calculations", () => {
     ]);
   });
 });
+
+describe("supported meter tick arithmetic", () => {
+  it("derives capacity and ticks per beat for every supported meter", () => {
+    expect(createTimeSignature(2, 4)).toMatchObject({
+      ticksPerBeat: 240,
+      totalMeasureTicks: 480,
+    });
+    expect(createTimeSignature(3, 4)).toMatchObject({
+      ticksPerBeat: 240,
+      totalMeasureTicks: 720,
+    });
+    expect(createTimeSignature(4, 4)).toMatchObject({
+      ticksPerBeat: 240,
+      totalMeasureTicks: 960,
+    });
+    expect(createTimeSignature(6, 8)).toMatchObject({
+      ticksPerBeat: 120,
+      totalMeasureTicks: 720,
+    });
+  });
+
+  it("rejects a fractional or negative numerator", () => {
+    expect(() =>
+      calculateMeasureCapacity({ numerator: 2.5, denominator: 4 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateMeasureCapacity({ numerator: -4, denominator: 4 }),
+    ).toThrow(RangeError);
+  });
+
+  it("rejects a time signature whose derived values were tampered with", () => {
+    const tampered = { ...createTimeSignature(4, 4), ticksPerBeat: 120 };
+    expect(() => calculateBeatPositions(tampered)).toThrow(RangeError);
+  });
+
+  it("returns three beat positions for 3/4 with only the downbeat accented", () => {
+    expect(calculateBeatPositions(createTimeSignature(3, 4))).toEqual([
+      { beatIndex: 0, startTick: 0, isPrimaryAccent: true },
+      { beatIndex: 1, startTick: 240, isPrimaryAccent: false },
+      { beatIndex: 2, startTick: 480, isPrimaryAccent: false },
+    ]);
+  });
+
+  it("spaces eighth-note count labels by the 6/8 beat resolution", () => {
+    const labels = calculateCountLabels(createTimeSignature(6, 8), 1);
+    expect(labels.map(({ tick }) => tick)).toEqual([
+      0, 120, 240, 360, 480, 600,
+    ]);
+    expect(labels.map(({ label }) => label)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+    ]);
+  });
+
+  it("rejects a subdivision that does not divide the beat exactly", () => {
+    expect(() => calculateCountLabels(createTimeSignature(4, 4), 7)).toThrow(
+      RangeError,
+    );
+    expect(() => calculateCountLabels(createTimeSignature(4, 4), 0)).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe("half-open interval boundaries", () => {
+  const timeSignature = createTimeSignature(4, 4);
+
+  it("accepts an event that ends exactly on the measure boundary", () => {
+    const events: readonly RhythmEvent[] = [
+      {
+        id: "whole",
+        type: "note",
+        durationTicks: 960,
+        startTick: 0,
+        accent: true,
+        percussionSound: "stick",
+      },
+    ];
+    expect(validateMeasure(events, timeSignature).status).toBe("valid");
+  });
+
+  it("rejects an event that exceeds the boundary by a single tick", () => {
+    const events: readonly RhythmEvent[] = [
+      {
+        id: "too-long",
+        type: "note",
+        durationTicks: 961,
+        startTick: 0,
+        accent: true,
+        percussionSound: "stick",
+      },
+    ];
+    expect(validateMeasure(events, timeSignature).status).toBe("overflow");
+  });
+
+  it("treats a shared boundary between adjacent events as adjacency, not overlap", () => {
+    const events: readonly RhythmEvent[] = [
+      {
+        id: "first",
+        type: "note",
+        durationTicks: 480,
+        startTick: 0,
+        accent: true,
+        percussionSound: "stick",
+      },
+      {
+        id: "second",
+        type: "rest",
+        durationTicks: 480,
+        startTick: 480,
+        accent: false,
+        percussionSound: "stick",
+      },
+    ];
+    const validation = validateMeasure(events, timeSignature);
+    expect(validation.status).toBe("valid");
+    expect(validation.issues).toEqual([]);
+  });
+
+  it("fills several scattered gaps in one pass", () => {
+    const events: readonly RhythmEvent[] = [
+      {
+        id: "note-a",
+        type: "note",
+        durationTicks: 240,
+        startTick: 240,
+        accent: false,
+        percussionSound: "stick",
+      },
+      {
+        id: "note-b",
+        type: "note",
+        durationTicks: 120,
+        startTick: 600,
+        accent: false,
+        percussionSound: "stick",
+      },
+    ];
+
+    const result = fillRemainingWithRest(events, timeSignature);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(calculateRemainingTicks(result.events, timeSignature)).toBe(0);
+    expect(validateMeasure(result.events, timeSignature).status).toBe("valid");
+    expect(
+      result.events.filter(({ type }) => type === "rest"),
+    ).not.toHaveLength(0);
+  });
+});
