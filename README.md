@@ -60,7 +60,22 @@ npm run start:go:mock   # 결정적 mock 오디오 (무음)
 
 **Expo Go에서 동작하지 않는 것**: 소리 전부. `HanmadiMetronome`·`HanmadiTuner` Turbo Module은 Expo Go 클라이언트에 링크되어 있지 않으므로 `TurboModuleRegistry.get()`이 `null`을 반환하고, 화면은 조용한 mock 폴백 대신 `unavailable` 상태를 표시합니다. 튜너의 마이크 분석도 동일합니다.
 
+Expo Go 클라이언트가 프로젝트 SDK보다 낮으면 "Project is incompatible with this version of Expo Go"가 표시됩니다. 이 저장소는 Expo SDK 57을 사용하므로, 스토어가 기기 OS 버전 때문에 구버전 Expo Go를 설치했다면 아래 웹 미리보기나 Custom Development Build를 사용하십시오.
+
 **Expo Go는 릴리스 검증 경로가 아닙니다.** 오디오 지연, 누적 타이밍 오차, 인터럽트 동작, 실제 권한 흐름은 Custom Development Build에서만 검증됩니다. ADR-001을 참조하십시오.
+
+## 웹 브라우저 미리보기 (레이아웃·플로우 확인 전용)
+
+```bash
+npm ci
+npm run web
+```
+
+브라우저에서 `http://localhost:8081`을 엽니다.
+
+웹에서는 `createDeviceAppContainer.web.ts`가 기기 어댑터 대신 in-memory 구현을 사용합니다. `expo-sqlite`는 브라우저에서 WASM worker가 필요하고 `expo-file-system`에는 document 디렉터리가 없기 때문입니다. **마디와 설정이 저장되지 않으며 새로고침하면 사라집니다.** 앱은 시작 시 콘솔에 이 사실을 경고합니다.
+
+오디오는 네이티브와 동일한 경로로 해석됩니다. 브라우저에는 Turbo Module이 없으므로 화면은 mock을 조용히 재생하지 않고 `unavailable`을 표시합니다.
 
 ## 검증
 

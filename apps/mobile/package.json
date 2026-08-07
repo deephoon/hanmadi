@@ -21,7 +21,8 @@
     "start": "expo start",
     "start:go": "expo start --go",
     "start:go:mock": "EXPO_PUBLIC_AUDIO_MODE=mock expo start --go",
-    "test:ui": "jest --runInBand"
+    "test:ui": "jest --runInBand",
+    "web": "expo start --web"
   },
   "dependencies": {
     "@expo/metro-runtime": "^57.0.8",

@@ -19,7 +19,8 @@
     "start:go:mock": "npm --workspace @hanmadi/mobile run start:go:mock",
     "test": "vitest run",
     "test:ui": "npm --workspace @hanmadi/mobile run test:ui",
-    "typecheck": "tsc -b --pretty false"
+    "typecheck": "tsc -b --pretty false",
+    "web": "npm --workspace @hanmadi/mobile run web"
   },
   "devDependencies": {
     "eslint": "^9.39.2",
