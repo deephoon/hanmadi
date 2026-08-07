@@ -19,10 +19,10 @@ AVAudioEngine, Oboe, 네이티브 피치 검출은 아직 구현되지 않았습
 
 - Node.js 22 (`.nvmrc`)
 - npm 10 이상
-- iOS: Xcode와 CocoaPods
-- Android: JDK 17과 Android SDK
+- iOS: Xcode와 CocoaPods (Custom Development Build 경로)
+- Android: JDK 17과 Android SDK (Custom Development Build 경로)
 
-Expo Go는 지원 대상이 아닙니다. Expo Custom Development Build와 커밋된 prebuild 프로젝트를 사용합니다.
+기본 실행 경로는 Expo Custom Development Build와 커밋된 prebuild 프로젝트입니다. Xcode·Android SDK 없이 화면과 플로우만 확인하려면 아래 Expo Go 경로를 사용합니다.
 
 ## 시작
 
@@ -43,6 +43,24 @@ npm start
 기기 실행에서는 촬영·크롭·설정·리듬 편집·저장·재열기·연습 흐름이 실제 로컬 저장소에 연결됩니다. 테스트와 독립 화면 preview만 deterministic mock ViewModel을 사용합니다.
 
 `native:prebuild`는 생성된 `ios`/`android` 내용을 갱신할 수 있으므로 수동 native 코드가 추가된 뒤에는 diff를 검토하지 않고 실행하지 않습니다. 일반 bundle 검증인 `npm run build`는 prebuild를 자동 실행하지 않습니다.
+
+## Expo Go로 실행 (UI·플로우 preview 전용)
+
+App Store·Play Store의 Expo Go 앱만으로 실행합니다. Xcode나 Android SDK가 필요 없습니다.
+
+```bash
+npm ci
+npm run start:go        # 오디오는 unavailable로 표시됨
+npm run start:go:mock   # 결정적 mock 오디오 (무음)
+```
+
+터미널 QR 코드를 Expo Go로 스캔합니다.
+
+**Expo Go에서 동작하는 것**: 화면·네비게이션·디자인 시스템, 사진 선택·촬영·크롭, 마디 설정, 리듬 편집(탭·드래그·undo/redo), SQLite 저장·재열기·삭제.
+
+**Expo Go에서 동작하지 않는 것**: 소리 전부. `HanmadiMetronome`·`HanmadiTuner` Turbo Module은 Expo Go 클라이언트에 링크되어 있지 않으므로 `TurboModuleRegistry.get()`이 `null`을 반환하고, 화면은 조용한 mock 폴백 대신 `unavailable` 상태를 표시합니다. 튜너의 마이크 분석도 동일합니다.
+
+**Expo Go는 릴리스 검증 경로가 아닙니다.** 오디오 지연, 누적 타이밍 오차, 인터럽트 동작, 실제 권한 흐름은 Custom Development Build에서만 검증됩니다. ADR-001을 참조하십시오.
 
 ## 검증
 
