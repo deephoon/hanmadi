@@ -11,12 +11,23 @@ function isSettingValue(value: unknown): value is SettingValue {
   );
 }
 
-// Temporary in-memory implementation for Expo Go UI testing
+export type MmkvStorage = {
+  getString(key: string): string | undefined;
+  set(key: string, value: string): void;
+  delete(key: string): void;
+  contains(key: string): boolean;
+};
+
+/**
+ * Adapter for an injected react-native-mmkv instance. Device production uses
+ * SqliteSettingsStore; this adapter remains available without pretending an
+ * in-memory Map is persistent storage.
+ */
 export class MmkvSettingsStore implements SettingsStore {
-  private readonly storage = new Map<string, string>();
+  constructor(private readonly storage: MmkvStorage) {}
 
   get(key: string): SettingValue | undefined {
-    const encoded = this.storage.get(key);
+    const encoded = this.storage.getString(key);
     if (encoded === undefined) return undefined;
 
     const decoded: unknown = JSON.parse(encoded);
@@ -30,6 +41,8 @@ export class MmkvSettingsStore implements SettingsStore {
   }
 
   remove(key: string): boolean {
-    return this.storage.delete(key);
+    if (!this.storage.contains(key)) return false;
+    this.storage.delete(key);
+    return true;
   }
 }

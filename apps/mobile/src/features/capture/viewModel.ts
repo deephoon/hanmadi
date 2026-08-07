@@ -2,8 +2,8 @@ export type ScoreCaptureViewModel = {
   readonly status:
     "idle" | "capturing" | "permission-denied" | "permission-blocked" | "error";
   readonly message: string | null;
-  capture(): void;
-  chooseFromLibrary(): void;
+  capture(): void | Promise<void>;
+  chooseFromLibrary(): void | Promise<void>;
   openSettings(): void;
   cancel(): void;
 };

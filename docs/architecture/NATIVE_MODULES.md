@@ -53,14 +53,15 @@ Reference frequency is validated before native application. Pitch samples includ
 
 ## Current Status
 
-| Capability                    | Contract                              | Deterministic mock                | Production native implementation |
-| ----------------------------- | ------------------------------------- | --------------------------------- | -------------------------------- |
-| Metronome lifecycle           | Implemented and adapter-tested        | Implemented                       | Not implemented                  |
-| Sample-clock click scheduling | Documented                            | Not representable as timing proof | Not implemented                  |
-| Beat telemetry                | Codegen event and adapter implemented | Implemented                       | Not implemented                  |
-| Tuner lifecycle/listeners     | Implemented and contract-tested       | Implemented                       | Not implemented                  |
-| Microphone pitch detection    | Payload and listener contract         | Synthetic samples implemented     | Not implemented                  |
-| VisionKit/ML Kit scanning     | Typed image workflow gateway          | URI/error mock implemented        | Not implemented                  |
+| Capability                    | Contract                              | Deterministic mock                | Production native implementation    |
+| ----------------------------- | ------------------------------------- | --------------------------------- | ----------------------------------- |
+| Metronome lifecycle           | Implemented and adapter-tested        | Implemented                       | Not implemented                     |
+| Sample-clock click scheduling | Documented                            | Not representable as timing proof | Not implemented                     |
+| Beat telemetry                | Codegen event and adapter implemented | Implemented                       | Not implemented                     |
+| Tuner lifecycle/listeners     | Implemented and contract-tested       | Implemented                       | Not implemented                     |
+| Microphone pitch detection    | Payload and listener contract         | Synthetic samples implemented     | Not implemented                     |
+| Image capture/crop fallback   | Typed image workflow gateway          | URI/error mock implemented        | Expo picker/manipulator implemented |
+| VisionKit/ML Kit scanning     | Platform direction only               | Not applicable                    | Not implemented                     |
 
 `apps/mobile/src/native/specs` parses successfully with the React Native Codegen schema parser. Expo prebuild generates both native projects. This validates the integration boundary only; no native class currently registers `HanmadiMetronome` or `HanmadiTuner`.
 

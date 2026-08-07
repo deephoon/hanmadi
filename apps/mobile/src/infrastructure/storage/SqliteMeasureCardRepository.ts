@@ -264,18 +264,24 @@ function mapStorageError(cause: unknown): RepositoryError {
 }
 
 export class SqliteMeasureCardRepository implements MeasureCardRepository {
+  private initialization: Promise<void> | null = null;
+
   constructor(private readonly database: SQLiteDatabase) {}
 
   async initialize(): Promise<void> {
-    try {
-      await this.database.execAsync(SCHEMA);
-    } catch (cause) {
-      throw mapStorageError(cause);
+    if (!this.initialization) {
+      this.initialization = this.database
+        .execAsync(SCHEMA)
+        .catch((cause: unknown) => {
+          throw mapStorageError(cause);
+        });
     }
+    await this.initialization;
   }
 
   async list(): Promise<readonly MeasureCard[]> {
     try {
+      await this.initialize();
       const rows = await this.database.getAllAsync<CardRow>(
         `${SELECT_CARDS} ORDER BY updated_at DESC`,
         [],
@@ -288,6 +294,7 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async getById(id: string): Promise<MeasureCard | null> {
     try {
+      await this.initialize();
       const row = await this.database.getFirstAsync<CardRow>(
         `${SELECT_CARDS} WHERE id = ?`,
         [id],
@@ -300,6 +307,7 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async save(card: MeasureCard): Promise<void> {
     try {
+      await this.initialize();
       await this.database.withExclusiveTransactionAsync(async (transaction) => {
         await transaction.runAsync(
           `INSERT INTO measure_cards (
@@ -367,6 +375,7 @@ export class SqliteMeasureCardRepository implements MeasureCardRepository {
 
   async remove(id: string): Promise<boolean> {
     try {
+      await this.initialize();
       const result = await this.database.runAsync(
         "DELETE FROM measure_cards WHERE id = ?",
         [id],

@@ -3,22 +3,16 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { BottomNavigation } from "../components";
-import { ScoreCaptureScreen } from "../features/capture/ScoreCaptureScreen";
-import { createScoreCapturePreviewViewModel } from "../features/capture/viewModel";
-import { ScoreCropScreen } from "../features/crop/ScoreCropScreen";
-import { createScoreCropPreviewViewModel } from "../features/crop/viewModel";
-import { RhythmEditorScreen } from "../features/editor/RhythmEditorScreen";
-import { createRhythmEditorPreviewViewModel } from "../features/editor/viewModel";
-import { MeasureLibraryScreen } from "../features/library/MeasureLibraryScreen";
-import { createMeasureLibraryPreviewViewModel } from "../features/library/viewModel";
+import { ConnectedScoreCaptureScreen } from "../features/capture/ConnectedScoreCaptureScreen";
+import { ConnectedScoreCropScreen } from "../features/crop/ConnectedScoreCropScreen";
+import { ConnectedRhythmEditorScreen } from "../features/editor/ConnectedRhythmEditorScreen";
+import { ConnectedMeasureLibraryScreen } from "../features/library/ConnectedMeasureLibraryScreen";
 import { ConnectedMetronomeScreen } from "../features/metronome/ConnectedMetronomeScreen";
-import { PracticePlayerScreen } from "../features/player/PracticePlayerScreen";
-import { PracticeHomeScreen } from "../features/practice/PracticeHomeScreen";
-import { createPracticeHomePreviewViewModel } from "../features/practice/viewModel";
-import { MeasureSetupScreen } from "../features/setup/MeasureSetupScreen";
-import { createMeasureSetupPreviewViewModel } from "../features/setup/viewModel";
-import { SettingsScreen } from "../features/settings/SettingsScreen";
-import { TunerScreen } from "../features/tuner/TunerScreen";
+import { ConnectedPracticePlayerScreen } from "../features/player/ConnectedPracticePlayerScreen";
+import { ConnectedPracticeHomeScreen } from "../features/practice/ConnectedPracticeHomeScreen";
+import { ConnectedMeasureSetupScreen } from "../features/setup/ConnectedMeasureSetupScreen";
+import { ConnectedSettingsScreen } from "../features/settings/ConnectedSettingsScreen";
+import { ConnectedTunerScreen } from "../features/tuner/ConnectedTunerScreen";
 import type {
   PracticeRouteName,
   PracticeStackParamList,
@@ -42,81 +36,76 @@ export function PracticeNavigator({
     >
       <Stack.Screen name="PracticeHome">
         {({ navigation }) => (
-          <PracticeHomeScreen
-            viewModel={createPracticeHomePreviewViewModel({
-              startCapture: () => navigation.navigate("ScoreCapture"),
-              openLibrary: () => navigation.navigate("MeasureLibrary"),
-              openSettings: () => navigation.navigate("Settings"),
-              openCard: (cardId) =>
-                navigation.navigate("PracticePlayer", { cardId }),
-            })}
+          <ConnectedPracticeHomeScreen
+            startCapture={() => navigation.navigate("ScoreCapture")}
+            openLibrary={() => navigation.navigate("MeasureLibrary")}
+            openSettings={() => navigation.navigate("Settings")}
+            openCard={(cardId) =>
+              navigation.navigate("PracticePlayer", { cardId })
+            }
           />
         )}
       </Stack.Screen>
       <Stack.Screen name="ScoreCapture">
         {({ navigation }) => (
-          <ScoreCaptureScreen
-            viewModel={createScoreCapturePreviewViewModel({
-              capture: () =>
-                navigation.navigate("ScoreCrop", {
-                  sourceImageUri: "mock://camera",
-                }),
-              chooseFromLibrary: () =>
-                navigation.navigate("ScoreCrop", {
-                  sourceImageUri: "mock://library",
-                }),
-              cancel: () => navigation.goBack(),
-            })}
+          <ConnectedScoreCaptureScreen
+            onSelected={(sourceImageUri) =>
+              navigation.navigate("ScoreCrop", { sourceImageUri })
+            }
+            onCancel={() => navigation.goBack()}
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="ScoreCrop">
-        {({ navigation }) => (
-          <ScoreCropScreen
-            viewModel={createScoreCropPreviewViewModel({
-              confirm: () =>
-                navigation.navigate("MeasureSetup", {
-                  croppedImageUri: "mock://cropped",
-                }),
-              cancel: () => navigation.goBack(),
-            })}
+      <Stack.Screen
+        name="ScoreCrop"
+        initialParams={{ sourceImageUri: "file:///missing-image" }}
+      >
+        {({ navigation, route }) => (
+          <ConnectedScoreCropScreen
+            sourceUri={route.params.sourceImageUri}
+            onConfirmed={(croppedImageUri) =>
+              navigation.navigate("MeasureSetup", { croppedImageUri })
+            }
+            onCancel={() => navigation.goBack()}
           />
         )}
       </Stack.Screen>
       <Stack.Screen name="MeasureSetup">
         {({ navigation }) => (
-          <MeasureSetupScreen
-            viewModel={createMeasureSetupPreviewViewModel({
-              continueToEditor: () =>
-                navigation.navigate("RhythmEditor", { draftId: null }),
-            })}
+          <ConnectedMeasureSetupScreen
+            onContinue={(draftId) =>
+              navigation.navigate("RhythmEditor", { draftId })
+            }
           />
         )}
       </Stack.Screen>
       <Stack.Screen name="RhythmEditor">
         {({ navigation }) => (
-          <RhythmEditorScreen
-            viewModel={createRhythmEditorPreviewViewModel({
-              preview: () =>
-                navigation.navigate("PracticePlayer", {
-                  cardId: "preview-card",
-                }),
-            })}
+          <ConnectedRhythmEditorScreen
+            onSaved={(cardId) =>
+              navigation.navigate("PracticePlayer", { cardId })
+            }
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="PracticePlayer" component={PracticePlayerScreen} />
+      <Stack.Screen
+        name="PracticePlayer"
+        initialParams={{ cardId: "missing-card" }}
+      >
+        {({ route }) => (
+          <ConnectedPracticePlayerScreen cardId={route.params.cardId} />
+        )}
+      </Stack.Screen>
       <Stack.Screen name="MeasureLibrary">
         {({ navigation }) => (
-          <MeasureLibraryScreen
-            viewModel={createMeasureLibraryPreviewViewModel({
-              openCard: (cardId) =>
-                navigation.navigate("PracticePlayer", { cardId }),
-            })}
+          <ConnectedMeasureLibraryScreen
+            onOpen={(cardId) =>
+              navigation.navigate("RhythmEditor", { draftId: cardId })
+            }
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="Settings" component={ConnectedSettingsScreen} />
     </Stack.Navigator>
   );
 }
@@ -140,7 +129,7 @@ export function RootNavigator() {
       >
         <Tab.Screen name="PracticeTab" component={PracticeNavigator} />
         <Tab.Screen name="MetronomeTab" component={ConnectedMetronomeScreen} />
-        <Tab.Screen name="TunerTab" component={TunerScreen} />
+        <Tab.Screen name="TunerTab" component={ConnectedTunerScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );

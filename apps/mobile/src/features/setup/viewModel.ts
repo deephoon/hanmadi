@@ -8,8 +8,7 @@ export type MeasureSetupViewModel = {
   readonly errorMessage: string | null;
   decrementBpm(): void;
   incrementBpm(): void;
-  selectFourFour(): void;
-  selectSixEight(): void;
+  selectTimeSignature(numerator: number, denominator: number): void;
   selectCountMode(mode: CountMode): void;
   continueToEditor(): void;
 };
@@ -27,8 +26,7 @@ export function createMeasureSetupPreviewViewModel(
     errorMessage: null,
     decrementBpm: noOp,
     incrementBpm: noOp,
-    selectFourFour: noOp,
-    selectSixEight: noOp,
+    selectTimeSignature: noOp,
     selectCountMode: noOp,
     continueToEditor: noOp,
     ...overrides,

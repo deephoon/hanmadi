@@ -6,7 +6,7 @@
 
 - 촬영 → 크롭 → 마디 설정 → 리듬 입력 → 연습 화면의 타입 안전한 골격
 - 정수 Tick 기반 마디 검증·편집 도메인
-- SQLite 카드 저장소와 MMKV 설정 adapter
+- SQLite 카드 저장소와 SQLite key-value 설정 adapter
 - 메트로놈·튜너 TurboModule 계약과 deterministic mock
 - React Navigation 기반 3개 root tab과 8개 연습 stack route
 - 디자인 토큰 schema와 교체 가능한 기반 컴포넌트 계약
@@ -38,7 +38,7 @@ npm run android
 npm start
 ```
 
-현재 화면은 기본 preview ViewModel을 주입하므로 UI 골격과 네비게이션을 별도 서버 없이 확인할 수 있습니다.
+기기 실행에서는 촬영·크롭·설정·리듬 편집·저장·재열기·연습 흐름이 실제 로컬 저장소에 연결됩니다. 테스트와 독립 화면 preview만 deterministic mock ViewModel을 사용합니다.
 
 `native:prebuild`는 생성된 `ios`/`android` 내용을 갱신할 수 있으므로 수동 native 코드가 추가된 뒤에는 diff를 검토하지 않고 실행하지 않습니다. 일반 bundle 검증인 `npm run build`는 prebuild를 자동 실행하지 않습니다.
 

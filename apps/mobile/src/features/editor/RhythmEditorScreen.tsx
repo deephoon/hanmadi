@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Text, ScrollView } from "react-native";
+import { Image, View, StyleSheet, Text, ScrollView } from "react-native";
 import {
   TopAppBar,
   PrimaryCTA,
@@ -46,8 +46,10 @@ export function RhythmEditorScreen({ viewModel }: RhythmEditorScreenProps) {
           gap: theme.spacing.md,
         }}
       >
-        {/* Placeholder for Cropped Image preview */}
-        <View
+        <Image
+          source={{ uri: model.croppedImageUri }}
+          accessibilityLabel="선택한 악보 한 마디"
+          resizeMode="contain"
           style={[
             styles.imagePreview,
             {
@@ -55,16 +57,7 @@ export function RhythmEditorScreen({ viewModel }: RhythmEditorScreenProps) {
               borderColor: theme.colors.border.subtle,
             },
           ]}
-        >
-          <Text
-            style={[
-              theme.typography.label,
-              { color: theme.colors.content.secondary },
-            ]}
-          >
-            (VisionKit Crop Image Placeholder: {model.croppedImageUri})
-          </Text>
-        </View>
+        />
 
         <Text
           style={[
@@ -81,13 +74,13 @@ export function RhythmEditorScreen({ viewModel }: RhythmEditorScreenProps) {
         <View style={{ height: 120 }}>
           <RhythmTimeline
             capacityTicks={model.capacityTicks}
-            ticksPerBeat={240}
+            ticksPerBeat={model.ticksPerBeat}
             tokens={model.tokens}
-            selectedTokenId={null}
+            selectedTokenId={model.selectedTokenId}
             isReadOnly={false}
-            onSelectToken={() => {}}
-            onMoveToken={() => {}}
-            onSelectEmptyTick={() => {}}
+            onSelectToken={model.selectToken}
+            onMoveToken={model.moveToken}
+            onSelectEmptyTick={model.selectEmptyTick}
           />
         </View>
 
@@ -103,12 +96,33 @@ export function RhythmEditorScreen({ viewModel }: RhythmEditorScreenProps) {
           >
             음표/쉼표 추가
           </Text>
-          <RhythmPalette
-            onSelect={(type, duration) => {
-              if (type === "note" && duration === 240) {
-                model.addQuarterNote();
-              }
-            }}
+          <RhythmPalette onSelect={model.insertSelected} />
+        </View>
+
+        <View style={styles.editActions}>
+          <AppButton
+            label="실행 취소"
+            intent="quiet"
+            size="small"
+            isDisabled={false}
+            isLoading={false}
+            onPress={model.undo}
+          />
+          <AppButton
+            label="다시 실행"
+            intent="quiet"
+            size="small"
+            isDisabled={false}
+            isLoading={false}
+            onPress={model.redo}
+          />
+          <AppButton
+            label="선택 삭제"
+            intent="destructive"
+            size="small"
+            isDisabled={!model.selectedTokenId}
+            isLoading={false}
+            onPress={model.deleteSelected}
           />
         </View>
 
@@ -126,9 +140,9 @@ export function RhythmEditorScreen({ viewModel }: RhythmEditorScreenProps) {
 
       <View style={{ padding: theme.spacing.lg, paddingTop: 0 }}>
         <PrimaryCTA
-          label="들어보기"
-          isDisabled={model.status !== "valid"}
-          onPress={model.preview}
+          label={model.isSaving ? "저장 중" : "저장하고 연습하기"}
+          isDisabled={model.status !== "valid" || model.isSaving}
+          onPress={model.save}
         />
       </View>
     </View>
@@ -146,5 +160,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
+  },
+  editActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
   },
 });

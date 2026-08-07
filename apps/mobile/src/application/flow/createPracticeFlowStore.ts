@@ -75,3 +75,7 @@ export function createPracticeFlowStore() {
     reset: () => set(initialState),
   }));
 }
+
+export type ReturnTypeOfCreatePracticeFlowStore = ReturnType<
+  typeof createPracticeFlowStore
+>;

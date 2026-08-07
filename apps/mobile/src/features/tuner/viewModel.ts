@@ -11,8 +11,9 @@ export type TunerViewModel = {
   readonly noteName: string | null;
   readonly frequencyHz: number | null;
   readonly cents: number | null;
+  readonly isPermissionBlocked: boolean;
   readonly message: string;
-  start(): void;
+  start(): void | Promise<void>;
   stop(): void;
 };
 
@@ -26,6 +27,7 @@ export function createTunerPreviewViewModel(
     noteName: null,
     frequencyHz: null,
     cents: null,
+    isPermissionBlocked: false,
     message: "악기 소리를 내주세요.",
     start: noOp,
     stop: noOp,

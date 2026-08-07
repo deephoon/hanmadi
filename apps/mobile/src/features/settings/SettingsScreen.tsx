@@ -42,7 +42,7 @@ export function SettingsScreen({ viewModel }: SettingsScreenProps) {
         <NumberStepper
           label="기본 BPM"
           value={model.defaultBpm}
-          minimum={20}
+          minimum={30}
           maximum={300}
           step={1}
           isDisabled={false}

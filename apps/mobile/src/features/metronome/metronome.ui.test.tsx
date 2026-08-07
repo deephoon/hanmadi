@@ -10,7 +10,10 @@ import { describe, expect, it, jest } from "@jest/globals";
 import React from "react";
 
 import { AppContainerProvider } from "../../app/AppContainerProvider";
-import type { AppContainer } from "../../app/createAppContainer";
+import {
+  createAppContainer,
+  type AppContainer,
+} from "../../app/createAppContainer";
 import { createPlaybackStore } from "../../application/playback/createPlaybackStore";
 import { InMemorySettingsStore } from "../../infrastructure/settings/InMemorySettingsStore";
 import { MetronomeScreen } from "./MetronomeScreen";
@@ -23,9 +26,11 @@ type TestSetup = {
 
 function createReadySetup(): TestSetup {
   const metronome = new MockNativeMetronome();
+  const container = createAppContainer({ mode: "mock" });
   return {
     metronome,
     container: {
+      ...container,
       audio: {
         status: "ready",
         adapters: { metronome, tuner: new MockNativeTuner(), isMock: true },
@@ -37,13 +42,13 @@ function createReadySetup(): TestSetup {
 }
 
 function createUnavailableSetup(): AppContainer {
+  const container = createAppContainer({ mode: "native" });
   return {
+    ...container,
     audio: {
       status: "unavailable",
       reason: "The native metronome module is not linked in this build",
     },
-    settings: new InMemorySettingsStore(),
-    playbackStore: createPlaybackStore(),
   };
 }
 

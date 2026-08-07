@@ -4,8 +4,8 @@ export type ScoreCropViewModel = {
   readonly rotationDegrees: 0 | 90 | 180 | 270;
   readonly message: string | null;
   rotate(): void;
-  retry(): void;
-  confirm(): void;
+  retry(): void | Promise<void>;
+  confirm(): void | Promise<void>;
   cancel(): void;
 };
 

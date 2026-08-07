@@ -1,4 +1,11 @@
 export const WHOLE_NOTE_TICKS = 960 as const;
+export const RHYTHM_DURATIONS = {
+  whole: WHOLE_NOTE_TICKS,
+  half: 480,
+  quarter: 240,
+  eighth: 120,
+  sixteenth: 60,
+} as const;
 export const SUPPORTED_DENOMINATORS = [2, 4, 8, 16] as const;
 
 export type TimeSignatureDenominator = (typeof SUPPORTED_DENOMINATORS)[number];

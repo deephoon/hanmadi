@@ -10,12 +10,37 @@
     "jsEngine": "hermes",
     "ios": {
       "bundleIdentifier": "com.deephoon.hanmadi",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "악보 한 마디를 촬영하기 위해 카메라를 사용합니다.",
+        "NSPhotoLibraryUsageDescription": "악보 사진을 선택하기 위해 사진 보관함을 사용합니다.",
+        "NSMicrophoneUsageDescription": "튜너가 악기 음정을 분석하기 위해 마이크를 사용합니다. 오디오는 저장되지 않습니다."
+      }
     },
     "android": {
       "package": "com.deephoon.hanmadi",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["CAMERA", "RECORD_AUDIO"]
     },
-    "plugins": ["expo-sqlite"]
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "악보 사진을 선택하기 위해 사진 보관함을 사용합니다.",
+          "cameraPermission": "악보 한 마디를 촬영하기 위해 카메라를 사용합니다.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "튜너가 악기 음정을 분석하기 위해 마이크를 사용합니다. 오디오는 저장되지 않습니다.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ]
   }
 }

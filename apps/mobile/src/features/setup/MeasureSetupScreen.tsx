@@ -62,7 +62,7 @@ export function MeasureSetupScreen({ viewModel }: MeasureSetupScreenProps) {
         <NumberStepper
           label="BPM 조절"
           value={model.bpm}
-          minimum={20}
+          minimum={30}
           maximum={300}
           step={1}
           isDisabled={false}
@@ -78,12 +78,16 @@ export function MeasureSetupScreen({ viewModel }: MeasureSetupScreenProps) {
           label="박자표"
           value={model.meterLabel}
           options={[
+            { label: "2/4", value: "2/4" },
+            { label: "3/4", value: "3/4" },
             { label: "4/4", value: "4/4" },
             { label: "6/8", value: "6/8" },
           ]}
           onChange={(val) => {
-            if (val === "4/4") model.selectFourFour();
-            else if (val === "6/8") model.selectSixEight();
+            const [numerator, denominator] = val.split("/").map(Number);
+            if (numerator && denominator) {
+              model.selectTimeSignature(numerator, denominator);
+            }
           }}
         />
 

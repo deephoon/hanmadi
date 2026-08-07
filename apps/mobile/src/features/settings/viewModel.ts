@@ -7,7 +7,7 @@ export type SettingsViewModel = {
   incrementDefaultBpm(): void;
   decrementReference(): void;
   incrementReference(): void;
-  toggleKeepScreenAwake(): void;
+  toggleKeepScreenAwake(): void | Promise<void>;
 };
 
 const noOp = () => undefined;

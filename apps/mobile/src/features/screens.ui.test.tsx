@@ -2,8 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { describe, expect, it, jest } from "@jest/globals";
 
 import { ScoreCaptureScreen } from "./capture/ScoreCaptureScreen";
+import { createScoreCapturePreviewViewModel } from "./capture/viewModel";
 import { RhythmEditorScreen } from "./editor/RhythmEditorScreen";
+import { createRhythmEditorPreviewViewModel } from "./editor/viewModel";
 import { PracticePlayerScreen } from "./player/PracticePlayerScreen";
+import { createPracticePlayerPreviewViewModel } from "./player/viewModel";
 import { TunerScreen } from "./tuner/TunerScreen";
 
 describe("screen state contracts", () => {
@@ -13,10 +16,9 @@ describe("screen state contracts", () => {
     await render(
       <ScoreCaptureScreen
         viewModel={{
+          ...createScoreCapturePreviewViewModel(),
           status: "permission-blocked",
           message: "사진 촬영 권한이 필요합니다.",
-          capture: jest.fn(),
-          chooseFromLibrary: jest.fn(),
           openSettings,
           cancel: jest.fn(),
         }}
@@ -33,6 +35,7 @@ describe("screen state contracts", () => {
     await render(
       <RhythmEditorScreen
         viewModel={{
+          ...createRhythmEditorPreviewViewModel(),
           croppedImageUri: "file:///measure.png",
           meterLabel: "4/4",
           capacityTicks: 960,
@@ -59,6 +62,7 @@ describe("screen state contracts", () => {
     await render(
       <PracticePlayerScreen
         viewModel={{
+          ...createPracticePlayerPreviewViewModel(),
           title: "첫 마디",
           bpm: 80,
           status: "error",
@@ -84,8 +88,9 @@ describe("screen state contracts", () => {
           noteName: null,
           frequencyHz: null,
           cents: null,
+          isPermissionBlocked: false,
           message: "악기 소리를 내주세요.",
-          start: jest.fn(),
+          start: () => undefined,
           stop: jest.fn(),
         }}
       />,

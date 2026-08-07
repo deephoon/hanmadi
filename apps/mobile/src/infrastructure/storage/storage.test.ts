@@ -120,6 +120,7 @@ describe("SqliteMeasureCardRepository", () => {
 
     await repository.save(createCard());
 
+    expect(database.executed).toHaveLength(1);
     expect(database.transactionCount).toBe(1);
     expect(database.runs).toHaveLength(4);
     expect(database.runs[0]?.source).toContain("INSERT INTO measure_cards");

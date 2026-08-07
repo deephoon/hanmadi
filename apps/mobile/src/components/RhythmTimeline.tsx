@@ -1,5 +1,13 @@
-import React, { memo } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import React, { memo, useMemo, useState } from "react";
+import {
+  PanResponder,
+  Pressable,
+  View,
+  StyleSheet,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from "react-native";
+import { RHYTHM_DURATIONS } from "@hanmadi/domain";
 import type {
   RhythmTimelineProps,
   RhythmTokenModel,
@@ -15,12 +23,28 @@ export const RhythmTimeline = memo(function RhythmTimeline({
   selectedTokenId,
   isReadOnly,
   onSelectToken,
-  // Drag-to-move is not implemented yet; see EDT-001 in docs/review/REVIEW_REPORT.md.
-  onMoveToken: _onMoveToken,
+  onMoveToken,
   onSelectEmptyTick,
 }: RhythmTimelineProps) {
   const theme = useTheme();
-  const TICK_WIDTH = 30; // base width per tick
+  const [timelineWidth, setTimelineWidth] = useState(0);
+  const beatCount = Math.ceil(capacityTicks / ticksPerBeat);
+
+  function handleLayout(event: LayoutChangeEvent): void {
+    setTimelineWidth(event.nativeEvent.layout.width);
+  }
+
+  function handlePress(event: GestureResponderEvent): void {
+    if (isReadOnly || timelineWidth <= 0) return;
+    const rawTick =
+      (event.nativeEvent.locationX / timelineWidth) * capacityTicks;
+    const step = Math.min(RHYTHM_DURATIONS.sixteenth, ticksPerBeat);
+    const snappedTick = Math.min(
+      capacityTicks - step,
+      Math.max(0, Math.round(rawTick / step) * step),
+    );
+    onSelectEmptyTick(snappedTick);
+  }
 
   return (
     <View
@@ -34,62 +58,157 @@ export const RhythmTimeline = memo(function RhythmTimeline({
         },
       ]}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          width: capacityTicks * TICK_WIDTH,
-          minHeight: theme.touchTarget.comfortable * 1.5,
-        }}
+      <Pressable
+        testID={testID ? `${testID}-grid` : undefined}
+        style={[
+          styles.grid,
+          { minHeight: theme.touchTarget.comfortable * 1.5 },
+        ]}
+        disabled={isReadOnly}
+        onLayout={handleLayout}
+        onPress={handlePress}
+        accessibilityRole="button"
+        accessibilityLabel="리듬 타임라인"
+        accessibilityHint="빈 위치를 탭한 뒤 음표나 쉼표를 선택하세요"
       >
-        {Array.from({ length: capacityTicks }).map((_, i) => (
-          <TouchableOpacity
-            key={`tick-${i}`}
+        {Array.from({ length: beatCount + 1 }).map((_, beatIndex) => (
+          <View
+            key={`beat-${beatIndex}`}
+            pointerEvents="none"
             style={[
-              styles.tickBackground,
+              styles.beatLine,
               {
-                left: i * TICK_WIDTH,
-                width: TICK_WIDTH,
-                borderLeftColor:
-                  i % ticksPerBeat === 0
-                    ? theme.colors.border.strong
-                    : theme.colors.border.subtle,
+                left: `${Math.min(100, (beatIndex / beatCount) * 100)}%`,
+                backgroundColor: theme.colors.border.strong,
               },
             ]}
-            disabled={isReadOnly}
-            onPress={() => onSelectEmptyTick(i)}
           />
         ))}
 
         {tokens.map((token: RhythmTokenModel) => (
-          <View
+          <DraggableRhythmToken
             key={token.id}
-            style={[
-              styles.tokenWrapper,
-              {
-                left: token.startTick * TICK_WIDTH,
-                width: token.durationTicks * TICK_WIDTH,
-                padding: theme.spacing.xs,
-              },
-            ]}
-          >
-            <RhythmToken
-              token={token}
-              isSelected={token.id === selectedTokenId}
-              isDisabled={isReadOnly}
-              onPress={onSelectToken}
-              onLongPress={(id: string) => {
-                if (!isReadOnly) {
-                  onSelectToken(id);
-                }
-              }}
-            />
-          </View>
+            {...(testID ? { testID: `${testID}-token-${token.id}` } : {})}
+            token={token}
+            capacityTicks={capacityTicks}
+            ticksPerBeat={ticksPerBeat}
+            timelineWidth={timelineWidth}
+            isSelected={token.id === selectedTokenId}
+            isReadOnly={isReadOnly}
+            onSelect={onSelectToken}
+            onMove={onMoveToken}
+          />
         ))}
-      </ScrollView>
+      </Pressable>
     </View>
   );
 });
+
+type DraggableRhythmTokenProps = {
+  readonly testID?: string;
+  readonly token: RhythmTokenModel;
+  readonly capacityTicks: number;
+  readonly ticksPerBeat: number;
+  readonly timelineWidth: number;
+  readonly isSelected: boolean;
+  readonly isReadOnly: boolean;
+  readonly onSelect: (id: string) => void;
+  readonly onMove: (id: string, startTick: number) => void;
+};
+
+export function calculateDraggedStartTick({
+  startTick,
+  durationTicks,
+  distanceX,
+  timelineWidth,
+  capacityTicks,
+  ticksPerBeat,
+}: {
+  readonly startTick: number;
+  readonly durationTicks: number;
+  readonly distanceX: number;
+  readonly timelineWidth: number;
+  readonly capacityTicks: number;
+  readonly ticksPerBeat: number;
+}): number {
+  if (timelineWidth <= 0) return startTick;
+  const step = Math.min(RHYTHM_DURATIONS.sixteenth, ticksPerBeat);
+  const deltaTicks = (distanceX / timelineWidth) * capacityTicks;
+  const snappedTick = Math.round((startTick + deltaTicks) / step) * step;
+  return Math.min(capacityTicks - durationTicks, Math.max(0, snappedTick));
+}
+
+function DraggableRhythmToken({
+  testID,
+  token,
+  capacityTicks,
+  ticksPerBeat,
+  timelineWidth,
+  isSelected,
+  isReadOnly,
+  onSelect,
+  onMove,
+}: DraggableRhythmTokenProps) {
+  const theme = useTheme();
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_event, gesture) =>
+          !isReadOnly && Math.abs(gesture.dx) >= 4,
+        onPanResponderGrant: () => onSelect(token.id),
+        onPanResponderRelease: (_event, gesture) => {
+          if (isReadOnly || timelineWidth <= 0) return;
+          const nextStartTick = calculateDraggedStartTick({
+            startTick: token.startTick,
+            durationTicks: token.durationTicks,
+            distanceX: gesture.dx,
+            timelineWidth,
+            capacityTicks,
+            ticksPerBeat,
+          });
+          if (nextStartTick !== token.startTick) {
+            onMove(token.id, nextStartTick);
+          }
+        },
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [
+      capacityTicks,
+      isReadOnly,
+      onMove,
+      onSelect,
+      ticksPerBeat,
+      timelineWidth,
+      token,
+    ],
+  );
+
+  return (
+    <View
+      testID={testID}
+      {...responder.panHandlers}
+      style={[
+        styles.tokenWrapper,
+        {
+          left: `${(token.startTick / capacityTicks) * 100}%`,
+          width: `${(token.durationTicks / capacityTicks) * 100}%`,
+          padding: theme.spacing.xs,
+        },
+      ]}
+    >
+      <RhythmToken
+        token={token}
+        isSelected={isSelected}
+        isDisabled={isReadOnly}
+        onPress={onSelect}
+        onLongPress={(id: string) => {
+          if (!isReadOnly) onSelect(id);
+        }}
+      />
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -97,11 +216,15 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginVertical: 8,
   },
-  tickBackground: {
+  grid: {
+    position: "relative",
+    width: "100%",
+  },
+  beatLine: {
     position: "absolute",
     top: 0,
     bottom: 0,
-    borderLeftWidth: 1,
+    width: 1,
   },
   tokenWrapper: {
     position: "absolute",

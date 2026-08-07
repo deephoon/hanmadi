@@ -21,6 +21,7 @@ export type RhythmEditorState = {
   readonly validation: MeasureValidation | null;
   readonly isDirty: boolean;
   open(card: MeasureCard): void;
+  openDraft(card: MeasureCard): void;
   replaceEvents(events: readonly RhythmEvent[]): void;
   markSaved(card: MeasureCard): void;
   discard(): void;
@@ -40,6 +41,15 @@ export function createRhythmEditorStore() {
         draft,
         validation: validateMeasure(draft.rhythmEvents, draft.timeSignature),
         isDirty: false,
+      });
+    },
+    openDraft: (card) => {
+      const draft = cloneCard(card);
+      set({
+        persistedBaseline: null,
+        draft,
+        validation: validateMeasure(draft.rhythmEvents, draft.timeSignature),
+        isDirty: true,
       });
     },
     replaceEvents: (events) => {
@@ -82,3 +92,7 @@ export function createRhythmEditorStore() {
     },
   }));
 }
+
+export type ReturnTypeOfCreateRhythmEditorStore = ReturnType<
+  typeof createRhythmEditorStore
+>;

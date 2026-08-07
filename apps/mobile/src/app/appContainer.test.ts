@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { InMemorySettingsStore } from "../infrastructure/settings/InMemorySettingsStore";
+import { InMemoryMeasureCardRepository } from "../infrastructure/storage/InMemoryMeasureCardRepository";
 import type { NativeAudioBindings } from "../native/adapters/createNativeAudioAdapters";
 import { resolveAudioMode } from "./audioMode";
 import { createAppContainer } from "./createAppContainer";
@@ -57,5 +58,22 @@ describe("app container audio resolution", () => {
       isPlaying: false,
       error: null,
     });
+  });
+
+  it("composes one shared practice flow, editor, and card repository", () => {
+    const cards = new InMemoryMeasureCardRepository();
+    const container = createAppContainer({
+      mode: "mock",
+      cards,
+      createId: () => "card-1",
+      now: () => "2026-08-07T00:00:00.000Z",
+    });
+
+    container.practiceFlowStore.getState().selectSource("file:///source.jpg");
+    container.practiceFlowStore.getState().completeCrop("file:///cropped.jpg");
+
+    expect(container.cards).toBe(cards);
+    expect(container.practiceSession).toBeTruthy();
+    expect(container.editorStore.getState().draft).toBeNull();
   });
 });

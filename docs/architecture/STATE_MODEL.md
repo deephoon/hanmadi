@@ -2,18 +2,18 @@
 
 ## State Ownership
 
-| State                                           | Owner                      | Persistence        | Notes                                      |
-| ----------------------------------------------- | -------------------------- | ------------------ | ------------------------------------------ |
-| Button press, sheet visibility, selection focus | screen/component           | none               | local React state                          |
-| Capture/crop/setup flow                         | practice-flow store        | none until save    | reset on cancel                            |
-| Rhythm editor draft                             | editor store               | explicit save only | cloned from persisted card                 |
-| Measure card collection                         | repository/query ViewModel | SQLite             | not duplicated as editable global state    |
-| Playback lifecycle                              | playback store             | none               | mirrors native state; no scheduler         |
-| Beat visualization                              | player/metronome component | none               | never global, never schedules audio        |
-| Tuner analysis                                  | tuner store                | none               | latest stable/no-input/error display state |
-| Camera/microphone permission                    | permission store           | OS is authority    | requested/denied/blocked/granted           |
-| Audio interruption/route                        | interruption store         | none               | reflects native events                     |
-| Small user defaults                             | settings port              | MMKV               | BPM, count mode, sound, onboarding         |
+| State                                           | Owner                      | Persistence        | Notes                                       |
+| ----------------------------------------------- | -------------------------- | ------------------ | ------------------------------------------- |
+| Button press, sheet visibility, selection focus | screen/component           | none               | local React state                           |
+| Capture/crop/setup flow                         | practice-flow store        | none until save    | reset on cancel                             |
+| Rhythm editor draft                             | editor store               | explicit save only | cloned from persisted card                  |
+| Measure card collection                         | repository/query ViewModel | SQLite             | not duplicated as editable global state     |
+| Playback lifecycle                              | playback store             | none               | mirrors native state; no scheduler          |
+| Beat visualization                              | player/metronome component | none               | never global, never schedules audio         |
+| Tuner analysis                                  | tuner store                | none               | latest stable/no-input/error display state  |
+| Camera/microphone permission                    | permission store           | OS is authority    | requested/denied/blocked/granted            |
+| Audio interruption/route                        | interruption store         | none               | reflects native events                      |
+| Small user defaults                             | settings port              | SQLite key-value   | BPM, A4 reference, screen awake, onboarding |
 
 ## Editor Invariant
 

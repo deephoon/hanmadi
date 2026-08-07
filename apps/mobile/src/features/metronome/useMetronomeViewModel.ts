@@ -8,9 +8,9 @@ import { useStore } from "zustand";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
 import type { PlaybackViewStatus } from "../../application/playback/createPlaybackStore";
+import type { SettingsStore } from "../../application/settings/SettingsStore";
+import { DEFAULT_BPM_SETTING_KEY } from "../../application/settings/settingKeys";
 import type { MetronomeViewModel } from "./viewModel";
-
-const BPM_SETTING_KEY = "metronome.bpm";
 
 /** PRD Defaults. */
 const DEFAULT_BPM = 80;
@@ -29,6 +29,14 @@ function readStoredBpm(value: unknown): number {
     value <= MAX_BPM
     ? value
     : DEFAULT_BPM;
+}
+
+function readStoredBpmFrom(settings: SettingsStore): number {
+  try {
+    return readStoredBpm(settings.get(DEFAULT_BPM_SETTING_KEY));
+  } catch {
+    return DEFAULT_BPM;
+  }
 }
 
 function toViewStatus(
@@ -56,9 +64,7 @@ export function useMetronomeViewModel(): MetronomeViewModel {
   const status = useStore(playbackStore, (state) => state.status);
   const error = useStore(playbackStore, (state) => state.error);
 
-  const [bpm, setBpm] = useState(() =>
-    readStoredBpm(settings.get(BPM_SETTING_KEY)),
-  );
+  const [bpm, setBpm] = useState(() => readStoredBpmFrom(settings));
   const [currentBeatIndex, setCurrentBeatIndex] = useState<number | null>(null);
 
   const timeSignature = useMemo(() => createTimeSignature(4, 4), []);
@@ -159,7 +165,7 @@ export function useMetronomeViewModel(): MetronomeViewModel {
       if (clamped === bpm) return;
 
       setBpm(clamped);
-      settings.set(BPM_SETTING_KEY, clamped);
+      settings.set(DEFAULT_BPM_SETTING_KEY, clamped);
 
       // Tempo changes must not restart the scheduler; that is what would
       // accumulate phase error across changes (ADR-002).

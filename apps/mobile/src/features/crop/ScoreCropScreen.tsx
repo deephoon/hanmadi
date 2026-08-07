@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { Image, View, StyleSheet, Text } from "react-native";
 import { StatusBanner, TopAppBar, ImageCropToolbar } from "../../components";
 import {
   createScoreCropPreviewViewModel,
@@ -47,8 +47,10 @@ export function ScoreCropScreen({ viewModel }: ScoreCropScreenProps) {
           </View>
         ) : null}
 
-        {/* Placeholder for crop area */}
-        <View
+        <Image
+          source={{ uri: model.imageUri }}
+          accessibilityLabel="선택한 악보 이미지"
+          resizeMode="contain"
           style={[
             styles.cropPlaceholder,
             {
@@ -56,16 +58,7 @@ export function ScoreCropScreen({ viewModel }: ScoreCropScreenProps) {
               borderColor: theme.colors.border.subtle,
             },
           ]}
-        >
-          <Text
-            style={[
-              theme.typography.body,
-              { color: theme.colors.content.secondary },
-            ]}
-          >
-            (VisionKit Crop Area Placeholder)
-          </Text>
-        </View>
+        />
       </View>
 
       <ImageCropToolbar

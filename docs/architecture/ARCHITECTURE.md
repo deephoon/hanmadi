@@ -11,7 +11,7 @@ React Native screens and replaceable components
           |                       |
   domain pure functions     infrastructure adapters
                                   |
-                 SQLite / MMKV / Turbo Modules
+             SQLite / app files / Turbo Modules
 ```
 
 ## Dependency Rule
@@ -23,7 +23,7 @@ React Native screens and replaceable components
 ```text
 apps/mobile
 ├── src/application       state, use cases, ports
-├── src/infrastructure    SQLite, MMKV, permission, image adapters
+├── src/infrastructure    SQLite, file, permission, image adapters
 ├── src/native            Turbo specs and native/mock adapters
 ├── src/navigation        typed route contracts
 ├── src/features          screen skeletons and ViewModels

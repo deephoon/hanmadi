@@ -18,6 +18,7 @@ export function TunerScreen({ viewModel }: TunerScreenProps) {
   const model = viewModel ?? createTunerPreviewViewModel();
   const theme = useTheme();
   const isListening = model.status.startsWith("listening");
+  const isPreparing = model.status === "preparing";
 
   const confidence =
     model.status === "listening-stable"
@@ -77,7 +78,18 @@ export function TunerScreen({ viewModel }: TunerScreenProps) {
         style={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}
       >
         <PrimaryCTA
-          label={isListening ? "정지" : "시작"}
+          label={
+            isListening
+              ? "정지"
+              : model.status === "denied"
+                ? model.isPermissionBlocked
+                  ? "설정 열기"
+                  : "권한 다시 요청"
+                : isPreparing
+                  ? "준비 중"
+                  : "시작"
+          }
+          isDisabled={isPreparing}
           onPress={isListening ? model.stop : model.start}
         />
       </View>

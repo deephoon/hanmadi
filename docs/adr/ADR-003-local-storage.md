@@ -12,12 +12,12 @@ Hanmadi is login-free and local-first. Measure cards contain structured, related
 
 Use `expo-sqlite` for cards, time signatures, practice settings, and rhythm events. Store cropped images in app-managed files and persist their URI. Save a card and replace its rhythm events in one transaction. Version every schema change through migrations.
 
-Use `react-native-mmkv` only for small preferences such as last BPM, default count mode, selected sound, and onboarding completion. Keep both technologies behind application ports. Tests and previews use in-memory implementations.
+Use the synchronous key-value store provided by `expo-sqlite` for small preferences such as last BPM, reference pitch, screen-awake preference, and onboarding completion. This avoids a second native persistence dependency while keeping settings behind an application port. Tests and previews use in-memory implementations. An MMKV adapter may still be injected, but it is not the production default.
 
 ## Alternatives
 
 - JSON or AsyncStorage is rejected for cards because partial updates, migrations, ordering, and transactional integrity become fragile.
-- Storing everything in MMKV is rejected because measure cards are relational structured data.
+- Storing cards in a key-value store is rejected because measure cards are relational structured data.
 - Cloud storage is rejected because the MVP has no account or server.
 
 ## Consequences

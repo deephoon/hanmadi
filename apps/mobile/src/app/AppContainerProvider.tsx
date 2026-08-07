@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useMemo } from "react";
 
-import { loadNativeAudioBindings } from "../native/adapters/loadNativeAudioBindings";
-import { createAppContainer, type AppContainer } from "./createAppContainer";
+import { KEEP_SCREEN_AWAKE_SETTING_KEY } from "../application/settings/settingKeys";
+
+import type { AppContainer } from "./createAppContainer";
+import { createDeviceAppContainer } from "./createDeviceAppContainer";
 
 const AppContainerContext = createContext<AppContainer | null>(null);
 
@@ -16,10 +18,21 @@ export function AppContainerProvider({
   container,
 }: AppContainerProviderProps) {
   const value = useMemo(
-    () =>
-      container ?? createAppContainer({ bindings: loadNativeAudioBindings() }),
+    () => container ?? createDeviceAppContainer(),
     [container],
   );
+
+  useEffect(() => {
+    let enabled = false;
+    try {
+      enabled = value.settings.get(KEEP_SCREEN_AWAKE_SETTING_KEY) === true;
+    } catch {
+      // Corrupt optional preferences fall back to the safe default.
+    }
+    void value.screenAwake.setEnabled(enabled).catch(() => {
+      // The persisted preference remains available for a later retry.
+    });
+  }, [value]);
 
   return (
     <AppContainerContext.Provider value={value}>

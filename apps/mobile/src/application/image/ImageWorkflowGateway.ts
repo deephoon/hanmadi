@@ -33,11 +33,17 @@ export type ImageWorkflowErrorCode =
 
 export class ImageWorkflowError extends Error {
   readonly code: ImageWorkflowErrorCode;
+  readonly canAskAgain: boolean | undefined;
 
-  constructor(code: ImageWorkflowErrorCode, message: string) {
+  constructor(
+    code: ImageWorkflowErrorCode,
+    message: string,
+    canAskAgain?: boolean,
+  ) {
     super(message);
     this.name = "ImageWorkflowError";
     this.code = code;
+    this.canAskAgain = canAskAgain;
   }
 }
 

@@ -7,20 +7,48 @@ import {
   ScrollView,
 } from "react-native";
 import type { RhythmPaletteProps } from "@hanmadi/design-tokens";
+import { RHYTHM_DURATIONS } from "@hanmadi/domain";
 import { useTheme } from "../design-system/ThemeProvider";
 import { Feather } from "@expo/vector-icons";
 import { toFeatherIconName } from "./featherIcon";
 
+const OPTIONS = [
+  {
+    label: "♩",
+    accessibilityLabel: "4분음표",
+    durationTicks: RHYTHM_DURATIONS.quarter,
+    type: "note" as const,
+  },
+  {
+    label: "♪",
+    accessibilityLabel: "8분음표",
+    durationTicks: RHYTHM_DURATIONS.eighth,
+    type: "note" as const,
+  },
+  {
+    label: "♬",
+    accessibilityLabel: "16분음표",
+    durationTicks: RHYTHM_DURATIONS.sixteenth,
+    type: "note" as const,
+  },
+  {
+    label: "Rest",
+    accessibilityLabel: "4분쉼표",
+    icon: "pause",
+    durationTicks: RHYTHM_DURATIONS.quarter,
+    type: "rest" as const,
+  },
+  {
+    label: "Rest",
+    accessibilityLabel: "8분쉼표",
+    icon: "pause",
+    durationTicks: RHYTHM_DURATIONS.eighth,
+    type: "rest" as const,
+  },
+] as const;
+
 export function RhythmPalette({ testID, onSelect }: RhythmPaletteProps) {
   const theme = useTheme();
-
-  const options = [
-    { label: "♩", durationTicks: 4, type: "note" as const },
-    { label: "♪", durationTicks: 2, type: "note" as const },
-    { label: "♬", durationTicks: 1, type: "note" as const },
-    { label: "Rest", icon: "pause", durationTicks: 4, type: "rest" as const },
-    { label: "Rest", icon: "pause", durationTicks: 2, type: "rest" as const },
-  ];
 
   return (
     <View
@@ -39,9 +67,9 @@ export function RhythmPalette({ testID, onSelect }: RhythmPaletteProps) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {options.map((opt, i) => (
+        {OPTIONS.map((opt) => (
           <TouchableOpacity
-            key={i}
+            key={opt.accessibilityLabel}
             style={[
               styles.optionButton,
               {
@@ -54,8 +82,10 @@ export function RhythmPalette({ testID, onSelect }: RhythmPaletteProps) {
               },
             ]}
             onPress={() => onSelect(opt.type, opt.durationTicks)}
+            accessibilityRole="button"
+            accessibilityLabel={opt.accessibilityLabel}
           >
-            {opt.icon ? (
+            {"icon" in opt ? (
               <Feather
                 name={toFeatherIconName(opt.icon)}
                 size={theme.iconSize.md}

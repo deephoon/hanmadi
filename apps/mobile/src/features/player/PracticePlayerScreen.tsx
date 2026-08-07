@@ -54,11 +54,11 @@ export function PracticePlayerScreen({ viewModel }: PracticePlayerScreenProps) {
 
         <View style={{ alignItems: "center", marginTop: theme.spacing.lg }}>
           <BeatIndicator
-            beatCount={4}
+            beatCount={model.beatCount}
             activeBeatIndex={model.currentBeatIndex}
-            accentIndices={[0]}
+            accentIndices={model.accentIndices}
             isPlaying={model.isPlaying}
-            accessibilityLabel="비트 진행 상태"
+            accessibilityLabel={`${model.meterLabel} 비트 진행 상태`}
           />
         </View>
       </ScrollView>
