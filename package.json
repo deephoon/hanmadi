@@ -22,7 +22,7 @@
     "typecheck": "tsc -b --pretty false"
   },
   "devDependencies": {
-    "eslint": "^9.39.2",
+    "eslint": "^10.8.0",
     "eslint-config-expo": "~57.0.1",
     "eslint-import-resolver-typescript": "3.10.1",
     "prettier": "^3.9.6",
