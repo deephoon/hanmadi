@@ -96,15 +96,26 @@ export function SoundLibraryScreen({
               </Text>
 
               {sound.kind === "recorded" ? (
-                <AppButton
-                  label="삭제"
-                  intent="destructive"
-                  size="small"
-                  isDisabled={isRecording || isSaving}
-                  isLoading={false}
-                  accessibilityHint={`${sound.name} 삭제`}
-                  onPress={() => void model.remove(sound.id)}
-                />
+                <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
+                  <AppButton
+                    label="듣기"
+                    intent="secondary"
+                    size="small"
+                    isDisabled={isRecording || isSaving}
+                    isLoading={false}
+                    accessibilityHint={`${sound.name} 미리 듣기`}
+                    onPress={() => void model.preview(sound.id)}
+                  />
+                  <AppButton
+                    label="삭제"
+                    intent="destructive"
+                    size="small"
+                    isDisabled={isRecording || isSaving}
+                    isLoading={false}
+                    accessibilityHint={`${sound.name} 삭제`}
+                    onPress={() => void model.remove(sound.id)}
+                  />
+                </View>
               ) : null}
             </TouchableOpacity>
           ))}
@@ -119,6 +130,18 @@ export function SoundLibraryScreen({
       )}
 
       <View style={{ padding: theme.spacing.lg, gap: theme.spacing.sm }}>
+        {isRecording ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[
+              theme.typography.title,
+              { color: theme.colors.content.primary, textAlign: "center" },
+            ]}
+          >
+            녹음 중 {model.recordingSeconds}초
+          </Text>
+        ) : null}
+
         <PrimaryCTA
           label={
             isSaving

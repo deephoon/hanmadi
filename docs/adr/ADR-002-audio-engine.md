@@ -26,9 +26,11 @@ Every tempo is rendered exactly. The first implementation rendered a nearby anch
 
 The only timer in this path polls `player.currentTime` at 30Hz to drive the beat indicator. It is display-only, matching the existing `STATE_MODEL.md` rule that beat telemetry never schedules audio.
 
+Looping is not used. expo-audio restarts a looping item from an `AVPlayerItemDidPlayToEndTime` notification (`expo-audio/ios/AudioPlayer.swift:270-282`), and that round trip is audible at every loop point. Instead the buffer holds several measures (at least six seconds) and two players hand over to each other, with the next handover always booked from the audio clock so a late timer costs one boundary instead of shifting every later one.
+
 Boundaries of this engine, stated plainly:
 
-- Loop-boundary accuracy depends on the platform player, not on sample-frame scheduling. Long-run drift is unmeasured.
+- A handover happens every few seconds and still costs a few tens of milliseconds in the worst case. Sample-accurate timing needs the native engine below.
 - Interruptions, route changes, and background policy are whatever `expo-audio` does; the engine does not own them.
 - The tuner has no counterpart. `UnavailableNativeTuner` reports unavailability rather than faking analysis.
 - Screens label the active engine (`engineNotice` in `apps/mobile/src/features/audioMessages.ts`), so the device engine is never mistaken for the native one.

@@ -13,8 +13,12 @@ const PEAK = 0.7;
 export type ClickTrack = {
   readonly pcm: Int16Array;
   readonly sampleRate: number;
-  /** Measure length in seconds; the caller loops on exactly this. */
+  /** Length of the whole rendered buffer. */
   readonly durationSeconds: number;
+  /** Length of one measure inside the buffer. */
+  readonly measureSeconds: number;
+  /** How many identical measures the buffer holds. */
+  readonly measureCount: number;
   readonly beatOffsetsSeconds: readonly number[];
 };
 
@@ -26,6 +30,11 @@ export type RenderClickTrackOptions = {
    * because a recorded voice cannot be retuned here.
    */
   readonly sample?: Int16Array | null;
+  /**
+   * Measures packed into one buffer. More measures per buffer means fewer
+   * boundaries, and every boundary costs timing accuracy on a platform player.
+   */
+  readonly measureCount?: number;
 };
 
 function toAmplitude(value: number): number {
@@ -70,14 +79,20 @@ function synthesizeClick(frequencyHz: number, gain: number): Int16Array {
 export function renderClickTrack({
   config,
   sample = null,
+  measureCount = 1,
 }: RenderClickTrackOptions): ClickTrack {
   const { bpm, numerator, denominator, subdivision, accents } = config;
+  const measures = Math.max(1, Math.floor(measureCount));
 
   // A beat is the note value named by the denominator; 6/8 still counts eighths
   // here because MetronomeConfig carries the pattern the caller decided on.
   const beatSeconds = (60 / bpm) * (4 / denominator);
-  const durationSeconds = beatSeconds * numerator;
-  const totalSamples = Math.round(durationSeconds * CLICK_SAMPLE_RATE);
+
+  // Beat length is rounded to whole samples first so repeated measures inside
+  // the buffer stay identical instead of drifting by a sample each time.
+  const samplesPerBeat = Math.round(beatSeconds * CLICK_SAMPLE_RATE);
+  const measureSamples = samplesPerBeat * numerator;
+  const totalSamples = measureSamples * measures;
   const pcm = new Int16Array(totalSamples);
 
   const beatOffsetsSeconds: number[] = [];
@@ -87,34 +102,37 @@ export function renderClickTrack({
       // `assertValidMetronomeConfig` requires one accent slot per subdivision,
       // so the pattern is indexed by position, not by beat.
       const isAccent = (accents[beatIndex * subdivision + step] ?? 0) > 0;
-      const offsetSeconds =
-        beatIndex * beatSeconds + (step * beatSeconds) / subdivision;
-      const startSample = Math.round(offsetSeconds * CLICK_SAMPLE_RATE);
-      if (startSample >= totalSamples) continue;
+      const offsetSample =
+        beatIndex * samplesPerBeat +
+        Math.round((step * samplesPerBeat) / subdivision);
+      if (offsetSample >= measureSamples) continue;
 
       const isDownbeat = step === 0;
-      if (isDownbeat) beatOffsetsSeconds.push(offsetSeconds);
-
-      const gain = isAccent ? 1 : isDownbeat ? 0.7 : 0.45;
-
-      if (sample && sample.length > 0) {
-        mixInto(pcm, startSample, sample, gain);
-        continue;
+      if (isDownbeat) {
+        beatOffsetsSeconds.push(offsetSample / CLICK_SAMPLE_RATE);
       }
 
-      const frequency = isAccent
-        ? ACCENT_HZ
-        : isDownbeat
-          ? BEAT_HZ
-          : SUBDIVISION_HZ;
-      mixInto(pcm, startSample, synthesizeClick(frequency, 1), gain);
+      const gain = isAccent ? 1 : isDownbeat ? 0.7 : 0.45;
+      const click =
+        sample && sample.length > 0
+          ? sample
+          : synthesizeClick(
+              isAccent ? ACCENT_HZ : isDownbeat ? BEAT_HZ : SUBDIVISION_HZ,
+              1,
+            );
+
+      for (let measure = 0; measure < measures; measure += 1) {
+        mixInto(pcm, measure * measureSamples + offsetSample, click, gain);
+      }
     }
   }
 
   return {
     pcm,
     sampleRate: CLICK_SAMPLE_RATE,
-    durationSeconds,
+    durationSeconds: totalSamples / CLICK_SAMPLE_RATE,
+    measureSeconds: measureSamples / CLICK_SAMPLE_RATE,
+    measureCount: measures,
     beatOffsetsSeconds,
   };
 }

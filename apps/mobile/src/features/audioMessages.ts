@@ -21,7 +21,7 @@ export function engineNotice(engine: AudioEngine): string | null {
     return "미리보기 모드입니다. 실제 소리는 재생되지 않습니다.";
   }
   if (engine === "device") {
-    return "내장 오디오 엔진으로 재생합니다. 정밀한 타이밍은 네이티브 빌드에서 확인하세요.";
+    return "내장 오디오 엔진으로 재생합니다. 몇 초에 한 번 버퍼가 교대되는 지점에서 아주 작은 오차가 남을 수 있습니다.";
   }
   return null;
 }

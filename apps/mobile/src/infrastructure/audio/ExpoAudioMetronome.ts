@@ -24,6 +24,20 @@ const TEMPO_COMMIT_MS = 200;
 /** Rendered measures kept on disk; older ones are pruned. */
 const TRACK_CACHE_SIZE = 8;
 
+/**
+ * expo-audio restarts a looping item from a `AVPlayerItemDidPlayToEndTime`
+ * notification, which costs an audible gap at every loop point. The buffer
+ * therefore holds several measures, and two players hand over to each other so
+ * the gap never lands on a measure boundary.
+ */
+const MIN_BUFFER_SECONDS = 6;
+
+/** Started this early so the platform's own start latency is absorbed. */
+const HANDOFF_LEAD_MS = 60;
+
+/** Rewinding the finished player is delayed until it has actually ended. */
+const REWIND_DELAY_MS = 400;
+
 /** Display refresh only. The audio clock, not this timer, drives playback. */
 const BEAT_POLL_MS = 33;
 
@@ -48,16 +62,16 @@ export type ExpoAudioMetronomeDependencies = {
   /** Injected so beat telemetry can be driven deterministically in tests. */
   startPolling(callback: () => void, intervalMs: number): () => void;
   /**
-   * Delays a tempo commit so holding the stepper renders once instead of on
-   * every press. It only postpones a file swap; clicks are never scheduled here.
+   * Runs a callback later. Used to coalesce tempo changes and to hand playback
+   * over between buffers; it never schedules an individual click.
    */
-  scheduleCommit(callback: () => void, delayMs: number): () => void;
+  schedule(callback: () => void, delayMs: number): () => void;
   /** Drops rendered measures that are no longer reachable. */
   pruneTracks?(keysToKeep: readonly string[]): void;
   now(): number;
 };
 
-function trackKey(config: MetronomeConfig): string {
+function trackKey(config: MetronomeConfig, measures: number): string {
   return [
     config.soundId,
     config.bpm,
@@ -65,16 +79,25 @@ function trackKey(config: MetronomeConfig): string {
     config.denominator,
     config.subdivision,
     config.accents.join(""),
+    `x${measures}`,
   ].join("-");
+}
+
+function measuresPerBuffer(config: MetronomeConfig): number {
+  const measureSeconds =
+    (60 / config.bpm) * (4 / config.denominator) * config.numerator;
+  return Math.max(1, Math.ceil(MIN_BUFFER_SECONDS / measureSeconds));
 }
 
 export class ExpoAudioMetronome implements NativeMetronome {
   private state: PlaybackState = { status: "unprepared" };
   private config: MetronomeConfig | undefined;
-  private player: ClickTrackPlayer | undefined;
+  private players: ClickTrackPlayer[] = [];
+  private activeIndex = 0;
   private track: ClickTrack | undefined;
   private renderedKeys: string[] = [];
   private cancelCommit: (() => void) | undefined;
+  private cancelHandoff: (() => void) | undefined;
   private sequence = 0;
   private lastBeatIndex: number | null = null;
   private stopPolling: (() => void) | undefined;
@@ -102,8 +125,9 @@ export class ExpoAudioMetronome implements NativeMetronome {
 
     this.config = { ...config, accents: [...config.accents] };
     this.loadTrackFor(this.config);
-    this.player?.play();
+    this.activePlayer()?.play();
     this.state = { status: "playing", bpm: config.bpm };
+    this.scheduleHandoff();
     this.beginBeatPolling();
   }
 
@@ -114,7 +138,9 @@ export class ExpoAudioMetronome implements NativeMetronome {
         "Metronome can pause only while playing",
       );
     }
-    this.player?.pause();
+    this.cancelHandoff?.();
+    this.cancelHandoff = undefined;
+    this.activePlayer()?.pause();
     this.endBeatPolling();
     this.state = { ...this.state, status: "paused" };
   }
@@ -126,17 +152,16 @@ export class ExpoAudioMetronome implements NativeMetronome {
         "Metronome can resume only when paused or suspended",
       );
     }
-    this.player?.play();
+    this.activePlayer()?.play();
     this.state = { ...this.state, status: "playing" };
+    this.scheduleHandoff();
     this.beginBeatPolling();
   }
 
   stop(): void {
     this.assertPrepared("stop");
-    this.cancelCommit?.();
-    this.cancelCommit = undefined;
-    this.player?.pause();
-    this.player?.seekTo(0);
+    this.cancelPending();
+    this.rewindAll();
     this.endBeatPolling();
     this.lastBeatIndex = null;
     this.state = { ...this.state, status: "stopped" };
@@ -164,11 +189,10 @@ export class ExpoAudioMetronome implements NativeMetronome {
 
     // While playing, hold the swap briefly so a held stepper renders once.
     this.cancelCommit?.();
-    this.cancelCommit = this.dependencies.scheduleCommit(() => {
+    this.cancelCommit = this.dependencies.schedule(() => {
       this.cancelCommit = undefined;
       if (!this.config) return;
-      this.loadTrackFor(this.config);
-      if (this.state.status === "playing") this.player?.play();
+      this.restartWith(this.config);
     }, TEMPO_COMMIT_MS);
   }
 
@@ -177,8 +201,11 @@ export class ExpoAudioMetronome implements NativeMetronome {
     assertValidMetronomeConfig(config);
 
     this.config = { ...config, accents: [...config.accents] };
-    this.loadTrackFor(this.config);
-    if (this.state.status === "playing") this.player?.play();
+    if (this.state.status === "playing") {
+      this.restartWith(this.config);
+    } else {
+      this.loadTrackFor(this.config);
+    }
     this.state = { ...this.state, bpm: config.bpm };
   }
 
@@ -195,22 +222,54 @@ export class ExpoAudioMetronome implements NativeMetronome {
     };
   }
 
-  /** Releases the player. Callers own this because the engine outlives screens. */
+  /** Releases players. Callers own this because the engine outlives screens. */
   release(): void {
-    this.cancelCommit?.();
-    this.cancelCommit = undefined;
+    this.cancelPending();
     this.endBeatPolling();
-    this.player?.remove();
-    this.player = undefined;
+    for (const player of this.players) player.remove();
+    this.players = [];
     this.state = { status: "unprepared" };
   }
 
+  private activePlayer(): ClickTrackPlayer | undefined {
+    return this.players[this.activeIndex];
+  }
+
+  private standbyPlayer(): ClickTrackPlayer | undefined {
+    return this.players[1 - this.activeIndex];
+  }
+
+  private cancelPending(): void {
+    this.cancelCommit?.();
+    this.cancelCommit = undefined;
+    this.cancelHandoff?.();
+    this.cancelHandoff = undefined;
+  }
+
+  private rewindAll(): void {
+    for (const player of this.players) {
+      player.pause();
+      player.seekTo(0);
+    }
+    this.activeIndex = 0;
+  }
+
+  private restartWith(config: MetronomeConfig): void {
+    this.cancelHandoff?.();
+    this.cancelHandoff = undefined;
+    this.rewindAll();
+    this.loadTrackFor(config);
+    this.activePlayer()?.play();
+    this.scheduleHandoff();
+  }
+
   private loadTrackFor(config: MetronomeConfig): void {
+    const measures = measuresPerBuffer(config);
     const sample = this.dependencies.loadSample(config.soundId);
-    this.track = renderClickTrack({ config, sample });
+    this.track = renderClickTrack({ config, sample, measureCount: measures });
 
     const bytes = encodeWav(this.track.pcm, this.track.sampleRate);
-    const key = trackKey(config);
+    const key = trackKey(config, measures);
     const uri = this.dependencies.writeTrack(bytes, key);
 
     this.renderedKeys = [
@@ -219,13 +278,62 @@ export class ExpoAudioMetronome implements NativeMetronome {
     ].slice(0, TRACK_CACHE_SIZE);
     this.dependencies.pruneTracks?.(this.renderedKeys);
 
-    if (!this.player) {
-      this.player = this.dependencies.createPlayer(uri);
+    if (this.players.length === 0) {
+      this.players = [
+        this.dependencies.createPlayer(uri),
+        this.dependencies.createPlayer(uri),
+      ];
     } else {
-      this.player.replace(uri);
+      for (const player of this.players) player.replace(uri);
     }
-    this.player.loop = true;
+
+    for (const player of this.players) {
+      // Looping is deliberately off: the platform's loop restart is what caused
+      // the audible gap this handover exists to avoid.
+      player.loop = false;
+    }
+    this.activeIndex = 0;
     this.lastBeatIndex = null;
+  }
+
+  /**
+   * Books the next buffer from the audio clock. Because the delay is derived
+   * from `currentTime` on every cycle rather than from the previous timer, a
+   * late timer costs one boundary instead of shifting every boundary after it.
+   */
+  private scheduleHandoff(): void {
+    this.cancelHandoff?.();
+    this.cancelHandoff = undefined;
+
+    const track = this.track;
+    const active = this.activePlayer();
+    if (!track || !active) return;
+
+    const remainingMs =
+      (track.durationSeconds - active.currentTime) * 1000 - HANDOFF_LEAD_MS;
+
+    this.cancelHandoff = this.dependencies.schedule(
+      () => this.handoff(),
+      Math.max(0, remainingMs),
+    );
+  }
+
+  private handoff(): void {
+    this.cancelHandoff = undefined;
+    if (this.state.status !== "playing") return;
+
+    const finishing = this.activePlayer();
+    this.activeIndex = 1 - this.activeIndex;
+    this.activePlayer()?.play();
+
+    // The outgoing buffer is left to end on its own so its final click is never
+    // clipped; it is only rewound afterwards, ready for the next handover.
+    this.dependencies.schedule(() => {
+      finishing?.pause();
+      finishing?.seekTo(0);
+    }, REWIND_DELAY_MS);
+
+    this.scheduleHandoff();
   }
 
   private beginBeatPolling(): void {
@@ -242,14 +350,17 @@ export class ExpoAudioMetronome implements NativeMetronome {
   }
 
   private emitBeatFromClock(): void {
-    const player = this.player;
+    const player = this.activePlayer();
     const track = this.track;
     if (!player || !track || this.beatListeners.size === 0) return;
 
-    const beatSeconds = track.durationSeconds / track.beatOffsetsSeconds.length;
-    const position = player.currentTime % track.durationSeconds;
+    const beatCount = track.beatOffsetsSeconds.length;
+    if (beatCount === 0) return;
+
+    const beatSeconds = track.measureSeconds / beatCount;
+    const position = player.currentTime % track.measureSeconds;
     const beatIndex = Math.min(
-      track.beatOffsetsSeconds.length - 1,
+      beatCount - 1,
       Math.max(0, Math.floor(position / beatSeconds)),
     );
     if (beatIndex === this.lastBeatIndex) return;

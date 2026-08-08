@@ -1,50 +1,17 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 
-import type {
-  AudioRecordingGateway,
-  RecordedAudio,
-} from "../../application/sounds/AudioRecordingGateway";
-import { RecordingError } from "../../application/sounds/AudioRecordingGateway";
 import type { ClickSoundFileStore } from "../../application/sounds/createSoundLibrary";
 import { prepareClickSample } from "../audio/sampleProcessing";
 import { decodeWav } from "../audio/wav";
+import type { SoundPreviewPlayer } from "../../application/sounds/SoundPreviewPlayer";
 import { ClickSampleCache } from "./ClickSampleCache";
+import { ExpoAudioRecordingGateway } from "./ExpoAudioRecordingGateway";
+import {
+  flatRecordingOptions,
+  nestedRecordingOptions,
+} from "./recordingOptions";
 import { harvestPcm } from "./harvestPcm";
-
-/**
- * Recording format is platform-dictated: iOS captures linear PCM that the WAV
- * decoder reads directly, while Android's recorder only writes compressed
- * containers and needs the sampling fallback.
- *
- * `AudioRecorder` expects options already flattened for the running platform —
- * the same shape `createRecordingOptions` produces inside expo-audio. Passing
- * the nested `{ ios, android }` form leaves the platform block unread, which is
- * how an earlier version silently recorded compressed audio on iOS.
- */
-function recordingOptions(): Record<string, unknown> {
-  const common = {
-    extension: Platform.OS === "ios" ? ".wav" : ".m4a",
-    sampleRate: 44100,
-    numberOfChannels: 1,
-    bitRate: Platform.OS === "ios" ? 705600 : 128000,
-    isMeteringEnabled: false,
-  };
-
-  if (Platform.OS === "ios") {
-    return {
-      ...common,
-      // IOSOutputFormat.LINEARPCM
-      outputFormat: "lpcm",
-      audioQuality: 96,
-      linearPCMBitDepth: 16,
-      linearPCMIsBigEndian: false,
-      linearPCMIsFloat: false,
-    };
-  }
-
-  return { ...common, outputFormat: "mpeg4", audioEncoder: "aac" };
-}
 
 function loadExpoAudio(): typeof import("expo-audio") {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -55,57 +22,51 @@ function soundDirectory(): Directory {
   return new Directory(Paths.document, "hanmadi", "sounds");
 }
 
-/** The slice of `AudioRecorder` this gateway drives. */
-type Recorder = {
-  prepareToRecordAsync(options?: unknown): Promise<void>;
-  record(): void;
-  stop(): Promise<void>;
-  readonly uri: string | null;
-};
+function recordingPlatform() {
+  return Platform.OS === "ios" ? "ios" : "android";
+}
 
-export class ExpoAudioRecordingGateway implements AudioRecordingGateway {
-  private recorder: Recorder | null = null;
-  private startedAt = 0;
+/**
+ * Plays a stored sound once. A dedicated player is used so a preview never
+ * touches the pair the metronome is handing playback between.
+ */
+export function createExpoSoundPreviewPlayer(): SoundPreviewPlayer {
+  let current: { remove(): void; play(): void; pause(): void } | null = null;
 
-  async start(): Promise<void> {
-    const audio = loadExpoAudio();
-    const options = recordingOptions();
-    const recorder = new audio.AudioModule.AudioRecorder(
-      options as never,
-    ) as unknown as Recorder;
-    await recorder.prepareToRecordAsync(options);
-    recorder.record();
-    this.recorder = recorder;
-    this.startedAt = Date.now();
-  }
+  return {
+    play: async (uri) => {
+      current?.remove();
+      const player = loadExpoAudio().createAudioPlayer({ uri });
+      current = player;
+      player.play();
+    },
+    stop: async () => {
+      current?.pause();
+      current?.remove();
+      current = null;
+    },
+  };
+}
 
-  async stop(): Promise<RecordedAudio> {
-    const recorder = this.recorder;
-    if (!recorder) {
-      throw new RecordingError("failed", "녹음이 시작되지 않았습니다.");
-    }
-
-    await recorder.stop();
-    this.recorder = null;
-
-    const uri = recorder.uri;
-    if (!uri) {
-      throw new RecordingError("failed", "녹음 파일을 만들지 못했습니다.");
-    }
-
-    return { uri, durationMs: Date.now() - this.startedAt };
-  }
-
-  async cancel(): Promise<void> {
-    const recorder = this.recorder;
-    this.recorder = null;
-    if (!recorder) return;
-    try {
-      await recorder.stop();
-    } catch {
-      // A recorder that never started has nothing to release.
-    }
-  }
+/** Wires the recording gateway to the Expo audio session and recorder. */
+export function createExpoAudioRecordingGateway(): ExpoAudioRecordingGateway {
+  return new ExpoAudioRecordingGateway({
+    setRecordingAllowed: async (allowed) => {
+      await loadExpoAudio().setAudioModeAsync({
+        allowsRecording: allowed,
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+        // Recording wants exclusive use; playback goes back to mixing after.
+        interruptionMode: allowed ? "doNotMix" : "mixWithOthers",
+      });
+    },
+    createRecorder: () =>
+      new (loadExpoAudio().AudioModule.AudioRecorder)(
+        flatRecordingOptions(recordingPlatform()) as never,
+      ) as never,
+    prepareOptions: () => nestedRecordingOptions(recordingPlatform()),
+    now: () => Date.now(),
+  });
 }
 
 export function createExpoClickSoundFileStore(): ClickSoundFileStore {

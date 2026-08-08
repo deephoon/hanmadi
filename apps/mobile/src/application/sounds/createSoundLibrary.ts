@@ -12,6 +12,7 @@ import {
   type ClickSound,
 } from "./ClickSound";
 import type { ClickSoundRepository } from "./ClickSoundRepository";
+import type { SoundPreviewPlayer } from "./SoundPreviewPlayer";
 
 /** Anything shorter is a tap on the button, not a usable click. */
 const MIN_RECORDING_MS = 120;
@@ -33,6 +34,7 @@ export type SoundLibraryOptions = {
   readonly recorder: AudioRecordingGateway;
   readonly samples: ClickSampleStore;
   readonly permissions: MicrophonePermissionGateway;
+  readonly preview: SoundPreviewPlayer;
   readonly settings: SettingsStore;
   readonly createId: () => string;
   readonly now: () => string;
@@ -52,6 +54,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     recorder,
     samples,
     permissions,
+    preview,
     settings,
     createId,
     now,
@@ -143,6 +146,17 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     await recorder.cancel();
   }
 
+  /** Plays a stored recording once. Built-in sounds have no file to play. */
+  async function previewSound(soundId: string): Promise<boolean> {
+    const recorded = (await sounds.list()).find(
+      (sound) => sound.id === soundId,
+    );
+    if (!recorded) return false;
+
+    await preview.play(recorded.uri);
+    return true;
+  }
+
   async function rename(soundId: string, name: string): Promise<boolean> {
     const trimmed = name.trim();
     if (trimmed.length === 0) return false;
@@ -177,6 +191,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     startRecording,
     finishRecording,
     cancelRecording,
+    previewSound,
     rename,
     remove,
   };

@@ -1,11 +1,12 @@
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import React from "react";
 
 import { AppContainerProvider } from "../../app/AppContainerProvider";
@@ -47,6 +48,38 @@ describe("SoundLibraryScreen", () => {
 
     expect(screen.getByText("녹음 멈추기")).toBeTruthy();
     expect(screen.getByText("취소")).toBeTruthy();
+  });
+
+  it("shows how long the recording has been running", async () => {
+    await renderScreen(
+      createSoundLibraryPreviewViewModel({
+        status: "recording",
+        recordingSeconds: 3,
+      }),
+    );
+
+    expect(screen.getByText("녹음 중 3초")).toBeTruthy();
+  });
+
+  it("lets a recorded sound be heard before it is chosen", async () => {
+    const preview = jest.fn();
+
+    await renderScreen(
+      createSoundLibraryPreviewViewModel({
+        preview,
+        sounds: [
+          {
+            id: "sound-1",
+            name: "내 소리",
+            kind: "recorded",
+            isSelected: false,
+          },
+        ],
+      }),
+    );
+
+    await fireEvent.press(screen.getByText("듣기"));
+    expect(preview).toHaveBeenCalledWith("sound-1");
   });
 
   it("shows a failure without losing the list", async () => {

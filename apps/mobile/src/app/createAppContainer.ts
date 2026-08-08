@@ -36,6 +36,10 @@ import {
   type ClickSoundRepository,
 } from "../application/sounds/ClickSoundRepository";
 import {
+  NoopSoundPreviewPlayer,
+  type SoundPreviewPlayer,
+} from "../application/sounds/SoundPreviewPlayer";
+import {
   createSoundLibrary,
   type ClickSampleStore,
   type ClickSoundFileStore,
@@ -100,6 +104,7 @@ export type AppContainerOptions = {
   readonly clickSoundFiles?: ClickSoundFileStore;
   readonly clickSamples?: ClickSampleStore;
   readonly recorder?: AudioRecordingGateway;
+  readonly soundPreview?: SoundPreviewPlayer;
   readonly createId?: () => string;
   readonly now?: () => string;
 };
@@ -173,6 +178,7 @@ export function createAppContainer(
     recorder: options.recorder ?? new UnsupportedAudioRecordingGateway(),
     samples: options.clickSamples ?? NO_SAMPLE_STORE,
     permissions: microphonePermissions,
+    preview: options.soundPreview ?? new NoopSoundPreviewPlayer(),
     settings,
     createId,
     now,

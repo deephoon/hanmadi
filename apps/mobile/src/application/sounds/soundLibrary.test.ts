@@ -66,12 +66,19 @@ function createHarness(options: { decodable?: boolean } = {}) {
   };
 
   let nextId = 0;
+  const previewed: string[] = [];
   const library = createSoundLibrary({
     sounds,
     files,
     recorder,
     samples,
     permissions,
+    preview: {
+      play: async (uri: string) => {
+        previewed.push(uri);
+      },
+      stop: async () => {},
+    },
     settings,
     createId: () => {
       nextId += 1;
@@ -90,6 +97,7 @@ function createHarness(options: { decodable?: boolean } = {}) {
     },
     storedFiles: stored,
     cachedSamples: cached,
+    previewed,
   };
 }
 
@@ -185,6 +193,21 @@ describe("createSoundLibrary", () => {
     expect(harness.cachedSamples.size).toBe(0);
     // The metronome must not keep pointing at a deleted sound.
     expect(harness.library.selectedId()).toBe(BUILTIN_CLICK_SOUND_ID);
+  });
+
+  it("plays a stored recording back so it can be judged before use", async () => {
+    await harness.library.startRecording();
+    const sound = await harness.library.finishRecording("클랩");
+
+    expect(await harness.library.previewSound(sound.id)).toBe(true);
+    expect(harness.previewed).toEqual([sound.uri]);
+  });
+
+  it("reports that a built-in sound has nothing to preview", async () => {
+    expect(await harness.library.previewSound(BUILTIN_CLICK_SOUND_ID)).toBe(
+      false,
+    );
+    expect(harness.previewed).toHaveLength(0);
   });
 
   it("never deletes a built-in sound", async () => {

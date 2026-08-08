@@ -61,8 +61,8 @@ function createHarness(sample: Int16Array | null = null) {
   const players: FakePlayer[] = [];
   const written: { key: string; bytes: number }[] = [];
   const pruned: string[][] = [];
+  const scheduled: { callback: () => void; delayMs: number }[] = [];
   let tick: (() => void) | null = null;
-  let commit: (() => void) | null = null;
 
   const dependencies: ExpoAudioMetronomeDependencies = {
     activateSession: vi.fn(async () => undefined),
@@ -82,10 +82,12 @@ function createHarness(sample: Int16Array | null = null) {
         tick = null;
       };
     },
-    scheduleCommit: (callback) => {
-      commit = callback;
+    schedule: (callback, delayMs) => {
+      const entry = { callback, delayMs };
+      scheduled.push(entry);
       return () => {
-        commit = null;
+        const index = scheduled.indexOf(entry);
+        if (index >= 0) scheduled.splice(index, 1);
       };
     },
     pruneTracks: (keys) => {
@@ -101,14 +103,41 @@ function createHarness(sample: Int16Array | null = null) {
     players,
     written,
     pruned,
+    scheduled,
     advance: () => tick?.(),
     isPolling: () => tick !== null,
-    commitTempo: () => {
-      const pending = commit;
-      commit = null;
-      pending?.();
+    /** Runs every callback booked so far, newest bookings included. */
+    runScheduled: () => {
+      for (let guard = 0; guard < 20 && scheduled.length > 0; guard += 1) {
+        const next = scheduled.shift();
+        next?.callback();
+      }
     },
-    hasPendingCommit: () => commit !== null,
+    runRewind: () => {
+      const index = scheduled.findIndex((entry) => entry.delayMs === 400);
+      if (index < 0) return;
+      const [entry] = scheduled.splice(index, 1);
+      entry?.callback();
+    },
+    /** Runs only the pending tempo commit, leaving handovers booked. */
+    commitTempo: () => {
+      const index = scheduled.findIndex((entry) => entry.delayMs === 200);
+      if (index < 0) return;
+      const [entry] = scheduled.splice(index, 1);
+      entry?.callback();
+    },
+    hasPendingCommit: () => scheduled.some((entry) => entry.delayMs === 200),
+    nextHandoffDelay: () =>
+      scheduled.find((entry) => entry.delayMs !== 200 && entry.delayMs !== 400)
+        ?.delayMs,
+    fireHandoff: () => {
+      const index = scheduled.findIndex(
+        (entry) => entry.delayMs !== 200 && entry.delayMs !== 400,
+      );
+      if (index < 0) return;
+      const [entry] = scheduled.splice(index, 1);
+      entry?.callback();
+    },
   };
 }
 
@@ -132,14 +161,64 @@ describe("ExpoAudioMetronome", () => {
     });
   });
 
-  it("loops a rendered measure instead of scheduling clicks", async () => {
+  it("plays a rendered buffer through paired players", async () => {
     await harness.metronome.prepare();
     harness.metronome.start(config);
 
-    expect(harness.players).toHaveLength(1);
-    expect(player(harness).loop).toBe(true);
+    // Two players hand over to each other, so the platform's gap-producing
+    // loop restart is never used.
+    expect(harness.players).toHaveLength(2);
+    expect(player(harness).loop).toBe(false);
     expect(player(harness).playing).toBe(true);
     expect(harness.written).toHaveLength(1);
+  });
+
+  it("packs several measures into one buffer", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+
+    // 4/4 at 120 BPM is 2 seconds per measure, so a 6 second buffer needs 3.
+    expect(harness.written[0]?.key).toContain("x3");
+  });
+
+  it("hands playback to the standby player before the buffer ends", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+
+    const first = harness.players[0];
+    const second = harness.players[1];
+    expect(second?.playing).toBe(false);
+
+    harness.fireHandoff();
+
+    expect(second?.playing).toBe(true);
+    expect(first?.playing).toBe(true); // left to finish its own tail
+  });
+
+  it("rewinds the finished buffer so it is ready for the next handover", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+    const first = harness.players[0];
+
+    harness.fireHandoff();
+    harness.runRewind();
+
+    expect(first?.playing).toBe(false);
+    expect(first?.currentTime).toBe(0);
+  });
+
+  it("books each handover from the audio clock, not from the last timer", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+
+    // The standby player is already one second in when it takes over, so the
+    // next handover is booked 5 seconds out rather than a full buffer away.
+    const second = harness.players[1];
+    if (second) second.currentTime = 1;
+
+    harness.fireHandoff();
+
+    expect(harness.nextHandoffDelay()).toBeCloseTo(6000 - 1000 - 60, 0);
   });
 
   it("renders the requested tempo instead of resampling a nearby one", async () => {
@@ -230,15 +309,17 @@ describe("ExpoAudioMetronome", () => {
     expect(harness.written).toHaveLength(1);
   });
 
-  it("rewinds to the measure start when stopped", async () => {
+  it("rewinds every player when stopped", async () => {
     await harness.metronome.prepare();
     harness.metronome.start(config);
     player(harness).currentTime = 1.2;
 
     harness.metronome.stop();
 
-    expect(player(harness).currentTime).toBe(0);
-    expect(player(harness).playing).toBe(false);
+    for (const each of harness.players) {
+      expect(each.currentTime).toBe(0);
+      expect(each.playing).toBe(false);
+    }
   });
 
   it("derives beat events from the player clock", async () => {

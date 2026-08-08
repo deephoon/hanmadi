@@ -9,9 +9,10 @@ import { createExpoImageAssetStore } from "../infrastructure/image/createExpoIma
 import { SqliteMeasureCardRepository } from "../infrastructure/storage/SqliteMeasureCardRepository";
 import { SqliteClickSoundRepository } from "../infrastructure/sounds/SqliteClickSoundRepository";
 import {
-  ExpoAudioRecordingGateway,
+  createExpoAudioRecordingGateway,
   createExpoClickSampleCache,
   createExpoClickSoundFileStore,
+  createExpoSoundPreviewPlayer,
 } from "../infrastructure/sounds/createExpoSoundInfrastructure";
 import { loadNativeAudioBindings } from "../native/adapters/loadNativeAudioBindings";
 import { createExpoAudioMetronome } from "../infrastructure/audio/createExpoAudioMetronome";
@@ -44,7 +45,8 @@ export function createDeviceAppContainer() {
     clickSounds: new SqliteClickSoundRepository(database),
     clickSoundFiles: createExpoClickSoundFileStore(),
     clickSamples,
-    recorder: new ExpoAudioRecordingGateway(),
+    recorder: createExpoAudioRecordingGateway(),
+    soundPreview: createExpoSoundPreviewPlayer(),
   });
 
   // Decoding the selected recording before the first play keeps the metronome

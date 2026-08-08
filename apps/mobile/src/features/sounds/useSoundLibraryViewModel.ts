@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
 import { RecordingError } from "../../application/sounds/AudioRecordingGateway";
@@ -11,12 +11,14 @@ function toMessage(cause: unknown, fallback: string): string {
 }
 
 export function useSoundLibraryViewModel(): SoundLibraryViewModel {
-  const { soundLibrary } = useAppContainer();
+  const { audio, soundLibrary } = useAppContainer();
 
   const [sounds, setSounds] = useState<readonly ClickSound[]>([]);
   const [selectedId, setSelectedId] = useState(() => soundLibrary.selectedId());
   const [status, setStatus] = useState<SoundLibraryStatus>("loading");
   const [message, setMessage] = useState<string | null>(null);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const startedAt = useRef(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -48,16 +50,37 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
     [soundLibrary],
   );
 
+  // Elapsed time is a display counter; it does not drive the recorder.
+  useEffect(() => {
+    if (status !== "recording") return;
+
+    const handle = setInterval(() => {
+      setRecordingSeconds(Math.floor((Date.now() - startedAt.current) / 1000));
+    }, 250);
+    return () => clearInterval(handle);
+  }, [status]);
+
   const startRecording = useCallback(async () => {
     setMessage(null);
     try {
+      // A running metronome would end up inside the recording.
+      if (audio.status === "ready") {
+        try {
+          audio.adapters.metronome.stop();
+        } catch {
+          // The engine may never have started; nothing to stop.
+        }
+      }
+
       await soundLibrary.startRecording();
+      startedAt.current = Date.now();
+      setRecordingSeconds(0);
       setStatus("recording");
     } catch (cause) {
       setStatus("ready");
       setMessage(toMessage(cause, "녹음을 시작하지 못했습니다."));
     }
-  }, [soundLibrary]);
+  }, [audio, soundLibrary]);
 
   const stopRecording = useCallback(async () => {
     setStatus("saving");
@@ -76,9 +99,22 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
 
   const cancelRecording = useCallback(async () => {
     await soundLibrary.cancelRecording();
+    setRecordingSeconds(0);
     setStatus("ready");
     setMessage(null);
   }, [soundLibrary]);
+
+  const preview = useCallback(
+    async (soundId: string) => {
+      try {
+        const played = await soundLibrary.previewSound(soundId);
+        if (!played) setMessage("이 소리는 미리 들을 수 없습니다.");
+      } catch (cause) {
+        setMessage(toMessage(cause, "소리를 재생하지 못했습니다."));
+      }
+    },
+    [soundLibrary],
+  );
 
   const remove = useCallback(
     async (soundId: string) => {
@@ -103,10 +139,12 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
     })),
     message,
     isRecordingSupported: true,
+    recordingSeconds,
     select,
     startRecording,
     stopRecording,
     cancelRecording,
+    preview,
     remove,
   };
 }

@@ -13,10 +13,13 @@ export type SoundLibraryViewModel = {
   readonly sounds: readonly SoundListItem[];
   readonly message: string | null;
   readonly isRecordingSupported: boolean;
+  /** Seconds captured so far; 0 unless a recording is running. */
+  readonly recordingSeconds: number;
   select(soundId: string): void | Promise<void>;
   startRecording(): void | Promise<void>;
   stopRecording(): void | Promise<void>;
   cancelRecording(): void | Promise<void>;
+  preview(soundId: string): void | Promise<void>;
   remove(soundId: string): void | Promise<void>;
 };
 
@@ -37,10 +40,12 @@ export function createSoundLibraryPreviewViewModel(
     ],
     message: null,
     isRecordingSupported: true,
+    recordingSeconds: 0,
     select: noOp,
     startRecording: noOp,
     stopRecording: noOp,
     cancelRecording: noOp,
+    preview: noOp,
     remove: noOp,
     ...overrides,
   };

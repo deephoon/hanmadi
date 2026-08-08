@@ -89,8 +89,8 @@ export function createExpoAudioMetronome(
       return () => clearInterval(handle);
     },
 
-    // Postpones a file swap only; it never schedules a click.
-    scheduleCommit: (callback, delayMs) => {
+    // Postpones a file swap or a buffer handover; it never schedules a click.
+    schedule: (callback, delayMs) => {
       const handle = setTimeout(callback, delayMs);
       return () => clearTimeout(handle);
     },
