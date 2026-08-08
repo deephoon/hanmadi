@@ -1,6 +1,7 @@
 import { MockNativeMetronome, MockNativeTuner } from "@hanmadi/audio-contracts";
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -18,6 +19,7 @@ import { createPlaybackStore } from "../../application/playback/createPlaybackSt
 import { InMemorySettingsStore } from "../../infrastructure/settings/InMemorySettingsStore";
 import { MetronomeScreen } from "./MetronomeScreen";
 import { useMetronomeViewModel } from "./useMetronomeViewModel";
+import { createMetronomePreviewViewModel } from "./viewModel";
 import { AUDIO_UNAVAILABLE_MESSAGE } from "../audioMessages";
 
 type TestSetup = {
@@ -241,6 +243,67 @@ describe("MetronomeScreen wiring", () => {
     );
     expect(screen.queryByRole("button", { name: "시작" })).toBeNull();
     expect(screen.queryByRole("button", { name: "일시정지" })).toBeNull();
+  });
+});
+
+describe("MetronomeScreen controls", () => {
+  it("opens the sound library from the screen that uses it", async () => {
+    const onOpenSoundLibrary = jest.fn();
+
+    await render(
+      <MetronomeScreen
+        viewModel={createMetronomePreviewViewModel({ soundName: "내 소리" })}
+        onOpenSoundLibrary={onOpenSoundLibrary}
+      />,
+    );
+
+    await fireEvent.press(screen.getByText("소리: 내 소리"));
+    expect(onOpenSoundLibrary).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes the meter through the view model", async () => {
+    const selectMeter = jest.fn();
+
+    await render(
+      <MetronomeScreen
+        viewModel={createMetronomePreviewViewModel({ selectMeter })}
+      />,
+    );
+
+    await fireEvent.press(screen.getByText("6/8"));
+    expect(selectMeter).toHaveBeenCalledWith("6/8");
+  });
+
+  it("changes the subdivision through the view model", async () => {
+    const selectSubdivision = jest.fn();
+
+    await render(
+      <MetronomeScreen
+        viewModel={createMetronomePreviewViewModel({ selectSubdivision })}
+      />,
+    );
+
+    await fireEvent.press(screen.getByText("셋잇단"));
+    expect(selectSubdivision).toHaveBeenCalledWith("3");
+  });
+
+  it("offers tap tempo and coarse tempo nudges", async () => {
+    const tapTempo = jest.fn();
+    const nudgeBpm = jest.fn();
+
+    await render(
+      <MetronomeScreen
+        viewModel={createMetronomePreviewViewModel({ tapTempo, nudgeBpm })}
+      />,
+    );
+
+    await fireEvent.press(screen.getByText("탭"));
+    await fireEvent.press(screen.getByText("+5"));
+    await fireEvent.press(screen.getByText("-5"));
+
+    expect(tapTempo).toHaveBeenCalledTimes(1);
+    expect(nudgeBpm).toHaveBeenNthCalledWith(1, 5);
+    expect(nudgeBpm).toHaveBeenNthCalledWith(2, -5);
   });
 });
 

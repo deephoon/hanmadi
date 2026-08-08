@@ -20,7 +20,9 @@ The tuner captures microphone samples natively and emits pitch, cents, level, an
 
 No Turbo Module exists yet, and iOS Expo Go cannot load one, so the product had no sound at all. An `expo-audio` engine now fills that gap (`apps/mobile/src/infrastructure/audio/ExpoAudioMetronome.ts`).
 
-**The no-JavaScript-scheduling invariant holds.** One measure of clicks is rendered to a WAV file and handed to the native player with `loop = true`; the player repeats it from the audio clock. JavaScript never schedules a click. Tempo changes inside a 0.75–1.5 window are applied with `playbackRate`, so the loop is resampled rather than restarted and no phase is lost. Outside that window the measure is re-rendered against a new anchor tempo.
+**The no-JavaScript-scheduling invariant holds.** One measure of clicks is rendered to a WAV file and handed to the native player with `loop = true`; the player repeats it from the audio clock. JavaScript never schedules a click.
+
+Every tempo is rendered exactly. The first implementation rendered a nearby anchor tempo and resampled it with `setPlaybackRate`, which failed on device: iOS resets a looping player's rate to 1.0 when the item restarts, so only the six anchor tempos were ever audible. A tempo change now re-renders the measure and swaps the file, coalescing repeated changes for 200ms so a held stepper renders once. The swap restarts the loop; that is a deliberate trade for a tempo that is always correct.
 
 The only timer in this path polls `player.currentTime` at 30Hz to drive the beat indicator. It is display-only, matching the existing `STATE_MODEL.md` rule that beat telemetry never schedules audio.
 

@@ -15,6 +15,7 @@ import { ConnectedSettingsScreen } from "../features/settings/ConnectedSettingsS
 import { ConnectedSoundLibraryScreen } from "../features/sounds/ConnectedSoundLibraryScreen";
 import { ConnectedTunerScreen } from "../features/tuner/ConnectedTunerScreen";
 import type {
+  MetronomeStackParamList,
   PracticeRouteName,
   PracticeStackParamList,
   RootTabParamList,
@@ -22,6 +23,32 @@ import type {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<PracticeStackParamList>();
+const MetronomeStack = createNativeStackNavigator<MetronomeStackParamList>();
+
+/**
+ * The metronome tab owns a stack so the sound library is one tap away from the
+ * screen that uses it, instead of only living under practice settings.
+ */
+function MetronomeNavigator() {
+  return (
+    <MetronomeStack.Navigator screenOptions={{ headerShown: false }}>
+      <MetronomeStack.Screen name="Metronome">
+        {({ navigation }) => (
+          <ConnectedMetronomeScreen
+            openSoundLibrary={() =>
+              navigation.navigate("MetronomeSoundLibrary")
+            }
+          />
+        )}
+      </MetronomeStack.Screen>
+      <MetronomeStack.Screen name="MetronomeSoundLibrary">
+        {({ navigation }) => (
+          <ConnectedSoundLibraryScreen onBack={() => navigation.goBack()} />
+        )}
+      </MetronomeStack.Screen>
+    </MetronomeStack.Navigator>
+  );
+}
 
 type PracticeNavigatorProps = {
   readonly initialRouteName?: PracticeRouteName;
@@ -140,7 +167,7 @@ export function RootNavigator() {
         )}
       >
         <Tab.Screen name="PracticeTab" component={PracticeNavigator} />
-        <Tab.Screen name="MetronomeTab" component={ConnectedMetronomeScreen} />
+        <Tab.Screen name="MetronomeTab" component={MetronomeNavigator} />
         <Tab.Screen name="TunerTab" component={ConnectedTunerScreen} />
       </Tab.Navigator>
     </NavigationContainer>

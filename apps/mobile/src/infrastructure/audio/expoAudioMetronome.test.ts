@@ -24,7 +24,6 @@ const config: MetronomeConfig = {
 class FakePlayer implements ClickTrackPlayer {
   loop = false;
   currentTime = 0;
-  rate = 1;
   uri: string;
   playing = false;
   removed = false;
@@ -42,9 +41,6 @@ class FakePlayer implements ClickTrackPlayer {
   }
   seekTo(seconds: number): void {
     this.currentTime = seconds;
-  }
-  setPlaybackRate(rate: number): void {
-    this.rate = rate;
   }
   replace(uri: string): void {
     this.uri = uri;
@@ -64,7 +60,9 @@ function player(harness: ReturnType<typeof createHarness>): FakePlayer {
 function createHarness(sample: Int16Array | null = null) {
   const players: FakePlayer[] = [];
   const written: { key: string; bytes: number }[] = [];
+  const pruned: string[][] = [];
   let tick: (() => void) | null = null;
+  let commit: (() => void) | null = null;
 
   const dependencies: ExpoAudioMetronomeDependencies = {
     activateSession: vi.fn(async () => undefined),
@@ -84,6 +82,15 @@ function createHarness(sample: Int16Array | null = null) {
         tick = null;
       };
     },
+    scheduleCommit: (callback) => {
+      commit = callback;
+      return () => {
+        commit = null;
+      };
+    },
+    pruneTracks: (keys) => {
+      pruned.push([...keys]);
+    },
     now: () => 1000,
   };
 
@@ -93,8 +100,15 @@ function createHarness(sample: Int16Array | null = null) {
     dependencies,
     players,
     written,
+    pruned,
     advance: () => tick?.(),
     isPolling: () => tick !== null,
+    commitTempo: () => {
+      const pending = commit;
+      commit = null;
+      pending?.();
+    },
+    hasPendingCommit: () => commit !== null,
   };
 }
 
@@ -128,25 +142,66 @@ describe("ExpoAudioMetronome", () => {
     expect(harness.written).toHaveLength(1);
   });
 
-  it("changes tempo by resampling so the loop is never restarted", async () => {
+  it("renders the requested tempo instead of resampling a nearby one", async () => {
     await harness.metronome.prepare();
     harness.metronome.start(config);
 
     harness.metronome.updateBpm(132);
+    harness.commitTempo();
 
-    // 132 against the 120 anchor stays inside the resampling window.
-    expect(player(harness).rate).toBeCloseTo(1.1, 5);
-    expect(player(harness).replacements).toHaveLength(0);
+    // The rendered measure must carry the tempo itself, because iOS resets a
+    // looping player's rate to 1.0 and would otherwise play the original tempo.
+    expect(harness.written.at(-1)?.key).toContain("-132-");
+    expect(player(harness).replacements).toHaveLength(1);
+    expect(player(harness).playing).toBe(true);
   });
 
-  it("re-renders when the tempo leaves the resampling window", async () => {
+  it("renders every tempo, including ones far from the first", async () => {
     await harness.metronome.prepare();
     harness.metronome.start(config);
 
-    harness.metronome.updateBpm(60);
+    for (const bpm of [60, 90, 200]) {
+      harness.metronome.updateBpm(bpm);
+      harness.commitTempo();
+      expect(harness.written.at(-1)?.key).toContain(`-${bpm}-`);
+    }
+  });
 
-    expect(player(harness).replacements).toHaveLength(1);
-    expect(player(harness).rate).toBeCloseTo(1, 5);
+  it("collapses a held stepper into a single render", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+    const beforeHold = harness.written.length;
+
+    harness.metronome.updateBpm(121);
+    harness.metronome.updateBpm(122);
+    harness.metronome.updateBpm(123);
+    harness.commitTempo();
+
+    expect(harness.written).toHaveLength(beforeHold + 1);
+    expect(harness.written.at(-1)?.key).toContain("-123-");
+  });
+
+  it("applies a tempo change immediately while stopped", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+    harness.metronome.stop();
+
+    harness.metronome.updateBpm(75);
+
+    expect(harness.hasPendingCommit()).toBe(false);
+    expect(harness.written.at(-1)?.key).toContain("-75-");
+  });
+
+  it("keeps only the most recent rendered measures", async () => {
+    await harness.metronome.prepare();
+    harness.metronome.start(config);
+
+    for (let bpm = 60; bpm < 80; bpm += 1) {
+      harness.metronome.updateBpm(bpm);
+      harness.commitTempo();
+    }
+
+    expect(harness.pruned.at(-1)?.length).toBeLessThanOrEqual(8);
   });
 
   it("rejects an out-of-range tempo", async () => {

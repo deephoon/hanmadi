@@ -4,6 +4,11 @@ export type RootTabParamList = {
   TunerTab: undefined;
 };
 
+export type MetronomeStackParamList = {
+  Metronome: undefined;
+  MetronomeSoundLibrary: undefined;
+};
+
 export type PracticeStackParamList = {
   PracticeHome: undefined;
   ScoreCapture: undefined;

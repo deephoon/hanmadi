@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import {
   AppButton,
+  IconButton,
   PrimaryCTA,
   StatusBanner,
   EmptyState,
@@ -31,7 +32,24 @@ export function PracticeHomeScreen({ viewModel }: PracticeHomeScreenProps) {
       ]}
     >
       <View
-        style={{ marginBottom: theme.spacing.xl, marginTop: theme.spacing.xxl }}
+        style={{
+          alignItems: "flex-end",
+          marginTop: theme.spacing.lg,
+        }}
+      >
+        <IconButton
+          iconName="settings"
+          accessibilityLabel="설정"
+          accessibilityHint="메트로놈 소리와 기본값을 바꿉니다"
+          intent="default"
+          size="medium"
+          isDisabled={false}
+          onPress={model.openSettings}
+        />
+      </View>
+
+      <View
+        style={{ marginBottom: theme.spacing.xl, marginTop: theme.spacing.md }}
       >
         <Text
           style={[

@@ -83,9 +83,10 @@ export function renderClickTrack({
   const beatOffsetsSeconds: number[] = [];
 
   for (let beatIndex = 0; beatIndex < numerator; beatIndex += 1) {
-    const isAccent = (accents[beatIndex] ?? 0) > 0;
-
     for (let step = 0; step < subdivision; step += 1) {
+      // `assertValidMetronomeConfig` requires one accent slot per subdivision,
+      // so the pattern is indexed by position, not by beat.
+      const isAccent = (accents[beatIndex * subdivision + step] ?? 0) > 0;
       const offsetSeconds =
         beatIndex * beatSeconds + (step * beatSeconds) / subdivision;
       const startSample = Math.round(offsetSeconds * CLICK_SAMPLE_RATE);
@@ -94,18 +95,18 @@ export function renderClickTrack({
       const isDownbeat = step === 0;
       if (isDownbeat) beatOffsetsSeconds.push(offsetSeconds);
 
-      const gain = isAccent && isDownbeat ? 1 : isDownbeat ? 0.7 : 0.45;
+      const gain = isAccent ? 1 : isDownbeat ? 0.7 : 0.45;
 
       if (sample && sample.length > 0) {
         mixInto(pcm, startSample, sample, gain);
         continue;
       }
 
-      const frequency = !isDownbeat
-        ? SUBDIVISION_HZ
-        : isAccent
-          ? ACCENT_HZ
-          : BEAT_HZ;
+      const frequency = isAccent
+        ? ACCENT_HZ
+        : isDownbeat
+          ? BEAT_HZ
+          : SUBDIVISION_HZ;
       mixInto(pcm, startSample, synthesizeClick(frequency, 1), gain);
     }
   }

@@ -49,6 +49,16 @@ export function createExpoAudioMetronome(
       return file.uri;
     },
 
+    pruneTracks: (keysToKeep) => {
+      const directory = trackDirectory();
+      if (!directory.exists) return;
+
+      const keep = new Set(keysToKeep.map((key) => `${key}.wav`));
+      for (const entry of directory.list()) {
+        if (entry instanceof File && !keep.has(entry.name)) entry.delete();
+      }
+    },
+
     createPlayer: (uri): ClickTrackPlayer => {
       const player = loadExpoAudio().createAudioPlayer({ uri });
       return {
@@ -66,7 +76,6 @@ export function createExpoAudioMetronome(
         seekTo: (seconds) => {
           void player.seekTo(seconds);
         },
-        setPlaybackRate: (rate) => player.setPlaybackRate(rate),
         replace: (nextUri) => player.replace({ uri: nextUri }),
         remove: () => player.remove(),
       };
@@ -78,6 +87,12 @@ export function createExpoAudioMetronome(
     startPolling: (callback, intervalMs) => {
       const handle = setInterval(callback, intervalMs);
       return () => clearInterval(handle);
+    },
+
+    // Postpones a file swap only; it never schedules a click.
+    scheduleCommit: (callback, delayMs) => {
+      const handle = setTimeout(callback, delayMs);
+      return () => clearTimeout(handle);
     },
 
     now: () => Date.now(),

@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
+import { Platform } from "react-native";
 
 import type {
   AudioRecordingGateway,
@@ -9,34 +10,40 @@ import type { ClickSoundFileStore } from "../../application/sounds/createSoundLi
 import { prepareClickSample } from "../audio/sampleProcessing";
 import { decodeWav } from "../audio/wav";
 import { ClickSampleCache } from "./ClickSampleCache";
+import { harvestPcm } from "./harvestPcm";
 
 /**
- * Recording format is platform-dictated: iOS can capture linear PCM that the
- * WAV decoder reads directly, while Android's recorder only writes compressed
- * containers. Decoding failures are reported instead of silently dropping the
- * sound, so the screen can say the recording is unusable.
+ * Recording format is platform-dictated: iOS captures linear PCM that the WAV
+ * decoder reads directly, while Android's recorder only writes compressed
+ * containers and needs the sampling fallback.
+ *
+ * `AudioRecorder` expects options already flattened for the running platform —
+ * the same shape `createRecordingOptions` produces inside expo-audio. Passing
+ * the nested `{ ios, android }` form leaves the platform block unread, which is
+ * how an earlier version silently recorded compressed audio on iOS.
  */
 function recordingOptions(): Record<string, unknown> {
-  return {
-    extension: ".wav",
+  const common = {
+    extension: Platform.OS === "ios" ? ".wav" : ".m4a",
     sampleRate: 44100,
     numberOfChannels: 1,
-    bitRate: 705600,
-    android: {
-      extension: ".m4a",
-      outputFormat: "mpeg4",
-      audioEncoder: "aac",
-    },
-    ios: {
-      extension: ".wav",
+    bitRate: Platform.OS === "ios" ? 705600 : 128000,
+    isMeteringEnabled: false,
+  };
+
+  if (Platform.OS === "ios") {
+    return {
+      ...common,
       // IOSOutputFormat.LINEARPCM
       outputFormat: "lpcm",
       audioQuality: 96,
       linearPCMBitDepth: 16,
       linearPCMIsBigEndian: false,
       linearPCMIsFloat: false,
-    },
-  };
+    };
+  }
+
+  return { ...common, outputFormat: "mpeg4", audioEncoder: "aac" };
 }
 
 function loadExpoAudio(): typeof import("expo-audio") {
@@ -62,10 +69,11 @@ export class ExpoAudioRecordingGateway implements AudioRecordingGateway {
 
   async start(): Promise<void> {
     const audio = loadExpoAudio();
+    const options = recordingOptions();
     const recorder = new audio.AudioModule.AudioRecorder(
-      recordingOptions() as never,
+      options as never,
     ) as unknown as Recorder;
-    await recorder.prepareToRecordAsync();
+    await recorder.prepareToRecordAsync(options);
     recorder.record();
     this.recorder = recorder;
     this.startedAt = Date.now();
@@ -123,17 +131,58 @@ export function createExpoClickSoundFileStore(): ClickSoundFileStore {
 }
 
 /**
- * Decodes a recorded file to click PCM. Only uncompressed WAV can be decoded in
- * JavaScript; compressed recordings return null so the caller can explain why
- * the sound is unusable rather than playing silence.
+ * Decodes a recorded file to click PCM. Uncompressed WAV (iOS) is parsed
+ * directly; compressed recordings (Android) are played back once at zero volume
+ * to harvest decoded frames. Returning null lets the caller explain why a sound
+ * is unusable instead of storing silence.
  */
 export function createExpoClickSampleCache(): ClickSampleCache {
   return new ClickSampleCache(async (uri) => {
     try {
       const file = new File(uri);
       if (!file.exists) return null;
+
       const bytes = await file.bytes();
-      return prepareClickSample(decodeWav(bytes));
+      try {
+        return prepareClickSample(decodeWav(bytes));
+      } catch {
+        const harvested = await harvestPcm(uri, {
+          createPlayer: (source) => {
+            const player = loadExpoAudio().createAudioPlayer({ uri: source });
+            return {
+              get volume() {
+                return player.volume;
+              },
+              set volume(value: number) {
+                player.volume = value;
+              },
+              get isAudioSamplingSupported() {
+                return player.isAudioSamplingSupported;
+              },
+              setAudioSamplingEnabled: (enabled) =>
+                player.setAudioSamplingEnabled(enabled),
+              addSampleListener: (listener) =>
+                player.addListener("audioSampleUpdate", (sample) =>
+                  listener(sample.channels.map((channel) => channel.frames)),
+                ),
+              play: () => player.play(),
+              pause: () => player.pause(),
+              remove: () => player.remove(),
+            };
+          },
+          wait: (ms) =>
+            new Promise((resolve) => {
+              setTimeout(resolve, ms);
+            }),
+        });
+
+        if (!harvested || harvested.length === 0) return null;
+        return prepareClickSample({
+          pcm: harvested,
+          sampleRate: 44100,
+          channels: 1,
+        });
+      }
     } catch {
       return null;
     }

@@ -1,6 +1,6 @@
 import { type MetronomeConfig } from "@hanmadi/audio-contracts";
 import { calculateBeatPositions, createTimeSignature } from "@hanmadi/domain";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
@@ -11,11 +11,24 @@ import {
 } from "../audioMessages";
 import type { PlaybackViewStatus } from "../../application/playback/createPlaybackStore";
 import type { SettingsStore } from "../../application/settings/SettingsStore";
-import { DEFAULT_BPM_SETTING_KEY } from "../../application/settings/settingKeys";
-import type { MetronomeViewModel } from "./viewModel";
+import {
+  DEFAULT_BPM_SETTING_KEY,
+  METRONOME_METER_SETTING_KEY,
+  METRONOME_SUBDIVISION_SETTING_KEY,
+} from "../../application/settings/settingKeys";
+import { collectTaps, estimateTempo } from "./tapTempo";
+import {
+  METER_OPTIONS,
+  SUBDIVISION_OPTIONS,
+  type MeterOption,
+  type MetronomeViewModel,
+  type SubdivisionOption,
+} from "./viewModel";
 
 /** PRD Defaults. */
 const DEFAULT_BPM = 80;
+const DEFAULT_METER: MeterOption = "4/4";
+const DEFAULT_SUBDIVISION: SubdivisionOption = "1";
 
 /** Mirrors `assertValidBpm` in @hanmadi/audio-contracts. */
 const MIN_BPM = 30;
@@ -36,6 +49,28 @@ function readStoredBpmFrom(settings: SettingsStore): number {
   } catch {
     return DEFAULT_BPM;
   }
+}
+
+function readStoredChoice<Value extends string>(
+  settings: SettingsStore,
+  key: string,
+  options: readonly Value[],
+  fallback: Value,
+): Value {
+  try {
+    const stored = settings.get(key);
+    return options.find((option) => option === stored) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function parseMeter(meter: MeterOption): {
+  numerator: number;
+  denominator: number;
+} {
+  const [numerator, denominator] = meter.split("/").map(Number);
+  return { numerator: numerator ?? 4, denominator: denominator ?? 4 };
 }
 
 function toViewStatus(
@@ -64,9 +99,31 @@ export function useMetronomeViewModel(): MetronomeViewModel {
   const error = useStore(playbackStore, (state) => state.error);
 
   const [bpm, setBpm] = useState(() => readStoredBpmFrom(settings));
+  const [meterLabel, setMeterLabel] = useState<MeterOption>(() =>
+    readStoredChoice(
+      settings,
+      METRONOME_METER_SETTING_KEY,
+      METER_OPTIONS,
+      DEFAULT_METER,
+    ),
+  );
+  const [subdivision, setSubdivision] = useState<SubdivisionOption>(() =>
+    readStoredChoice(
+      settings,
+      METRONOME_SUBDIVISION_SETTING_KEY,
+      SUBDIVISION_OPTIONS,
+      DEFAULT_SUBDIVISION,
+    ),
+  );
+  const [soundName, setSoundName] = useState("기본 클릭");
   const [currentBeatIndex, setCurrentBeatIndex] = useState<number | null>(null);
+  const taps = useRef<readonly number[]>([]);
 
-  const timeSignature = useMemo(() => createTimeSignature(4, 4), []);
+  const { numerator, denominator } = parseMeter(meterLabel);
+  const timeSignature = useMemo(
+    () => createTimeSignature(numerator, denominator),
+    [denominator, numerator],
+  );
   const beatPositions = useMemo(
     () => calculateBeatPositions(timeSignature),
     [timeSignature],
@@ -80,20 +137,24 @@ export function useMetronomeViewModel(): MetronomeViewModel {
   );
 
   const metronome = audio.status === "ready" ? audio.adapters.metronome : null;
+  const steps = Number(subdivision);
 
   const buildConfig = useCallback(
     (nextBpm: number): MetronomeConfig => ({
       bpm: nextBpm,
       numerator: timeSignature.numerator,
       denominator: timeSignature.denominator,
-      subdivision: 1,
-      accents: beatPositions.map(({ isPrimaryAccent }) =>
-        isPrimaryAccent ? 1 : 0,
+      subdivision: steps,
+      // The contract requires one accent slot per subdivision, not per beat.
+      accents: beatPositions.flatMap(({ isPrimaryAccent }) =>
+        Array.from({ length: steps }, (_, step) =>
+          step === 0 && isPrimaryAccent ? 1 : 0,
+        ),
       ),
       countMode: "click",
       soundId: soundLibrary.selectedId(),
     }),
-    [beatPositions, soundLibrary, timeSignature],
+    [beatPositions, soundLibrary, steps, timeSignature],
   );
 
   const fail = useCallback(
@@ -159,16 +220,30 @@ export function useMetronomeViewModel(): MetronomeViewModel {
     };
   }, [metronome]);
 
+  // The sound is chosen on another screen, so its name is re-read whenever this
+  // screen becomes active again.
+  useEffect(() => {
+    let cancelled = false;
+    void soundLibrary.list().then((sounds) => {
+      if (cancelled) return;
+      const selected = sounds.find(
+        (sound) => sound.id === soundLibrary.selectedId(),
+      );
+      setSoundName(selected?.name ?? "기본 클릭");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [soundLibrary, status]);
+
   const applyBpm = useCallback(
     (nextBpm: number) => {
-      const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, nextBpm));
+      const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(nextBpm)));
       if (clamped === bpm) return;
 
       setBpm(clamped);
       settings.set(DEFAULT_BPM_SETTING_KEY, clamped);
 
-      // Tempo changes must not restart the scheduler; that is what would
-      // accumulate phase error across changes (ADR-002).
       if (!metronome || playbackStore.getState().status !== "playing") return;
       try {
         metronome.updateBpm(clamped);
@@ -181,6 +256,48 @@ export function useMetronomeViewModel(): MetronomeViewModel {
 
   const decrementBpm = useCallback(() => applyBpm(bpm - 1), [applyBpm, bpm]);
   const incrementBpm = useCallback(() => applyBpm(bpm + 1), [applyBpm, bpm]);
+  const nudgeBpm = useCallback(
+    (delta: number) => applyBpm(bpm + delta),
+    [applyBpm, bpm],
+  );
+
+  const tapTempo = useCallback(() => {
+    taps.current = collectTaps(taps.current, Date.now());
+    const estimated = estimateTempo(taps.current);
+    if (estimated !== null) applyBpm(estimated);
+  }, [applyBpm]);
+
+  const selectMeter = useCallback(
+    (meter: MeterOption) => {
+      if (meter === meterLabel) return;
+      setMeterLabel(meter);
+      settings.set(METRONOME_METER_SETTING_KEY, meter);
+      setCurrentBeatIndex(null);
+    },
+    [meterLabel, settings],
+  );
+
+  const selectSubdivision = useCallback(
+    (next: SubdivisionOption) => {
+      if (next === subdivision) return;
+      setSubdivision(next);
+      settings.set(METRONOME_SUBDIVISION_SETTING_KEY, next);
+    },
+    [settings, subdivision],
+  );
+
+  // A meter or subdivision change rebuilds the measure without stopping it.
+  const isPlaying = status === "playing";
+  useEffect(() => {
+    if (!metronome || !isPlaying) return;
+    try {
+      metronome.updatePattern(buildConfig(bpm));
+    } catch (cause) {
+      fail(cause);
+    }
+    // `bpm` is deliberately excluded: tempo has its own coalesced path.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meterLabel, subdivision, isPlaying, metronome]);
 
   const togglePlayback = useCallback(() => {
     if (audio.status === "unavailable") {
@@ -223,14 +340,20 @@ export function useMetronomeViewModel(): MetronomeViewModel {
 
   return {
     bpm,
-    meterLabel: `${timeSignature.numerator}/${timeSignature.denominator}`,
+    meterLabel,
     beatCount: timeSignature.numerator,
     accentIndices,
+    subdivision,
+    soundName,
     status: toViewStatus(status),
     currentBeatIndex,
     message,
     decrementBpm,
     incrementBpm,
+    nudgeBpm,
+    selectMeter,
+    selectSubdivision,
+    tapTempo,
     togglePlayback,
     retry,
   };

@@ -14,13 +14,15 @@ import { encodeWav } from "./wav";
 import { renderClickTrack, type ClickTrack } from "./renderClickTrack";
 
 /**
- * Tempo is reached by rendering a measure at a nearby anchor and letting the
- * player resample it. Re-rendering on every BPM step would restart the loop and
- * throw away phase, which ADR-002 forbids for tempo changes.
+ * Every tempo is rendered exactly. An earlier version rendered a nearby anchor
+ * tempo and resampled with `setPlaybackRate`, but iOS resets the player rate to
+ * 1.0 when a looped item restarts, so the metronome only ever played the anchor
+ * tempo. Rendering the requested BPM removes that platform dependency.
  */
-const ANCHOR_BPMS: readonly number[] = [60, 80, 120, 160, 200, 260];
-const MIN_RATE = 0.75;
-const MAX_RATE = 1.5;
+const TEMPO_COMMIT_MS = 200;
+
+/** Rendered measures kept on disk; older ones are pruned. */
+const TRACK_CACHE_SIZE = 8;
 
 /** Display refresh only. The audio clock, not this timer, drives playback. */
 const BEAT_POLL_MS = 33;
@@ -31,7 +33,6 @@ export type ClickTrackPlayer = {
   play(): void;
   pause(): void;
   seekTo(seconds: number): void;
-  setPlaybackRate(rate: number): void;
   replace(uri: string): void;
   remove(): void;
 };
@@ -46,22 +47,25 @@ export type ExpoAudioMetronomeDependencies = {
   loadSample(soundId: string): Int16Array | null;
   /** Injected so beat telemetry can be driven deterministically in tests. */
   startPolling(callback: () => void, intervalMs: number): () => void;
+  /**
+   * Delays a tempo commit so holding the stepper renders once instead of on
+   * every press. It only postpones a file swap; clicks are never scheduled here.
+   */
+  scheduleCommit(callback: () => void, delayMs: number): () => void;
+  /** Drops rendered measures that are no longer reachable. */
+  pruneTracks?(keysToKeep: readonly string[]): void;
   now(): number;
 };
 
-const DEFAULT_ANCHOR_BPM = 120;
-
-function chooseAnchorBpm(bpm: number): number {
-  let anchor = DEFAULT_ANCHOR_BPM;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const candidate of ANCHOR_BPMS) {
-    const distance = Math.abs(Math.log(bpm / candidate));
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      anchor = candidate;
-    }
-  }
-  return anchor;
+function trackKey(config: MetronomeConfig): string {
+  return [
+    config.soundId,
+    config.bpm,
+    config.numerator,
+    config.denominator,
+    config.subdivision,
+    config.accents.join(""),
+  ].join("-");
 }
 
 export class ExpoAudioMetronome implements NativeMetronome {
@@ -69,8 +73,8 @@ export class ExpoAudioMetronome implements NativeMetronome {
   private config: MetronomeConfig | undefined;
   private player: ClickTrackPlayer | undefined;
   private track: ClickTrack | undefined;
-  private anchorBpm = DEFAULT_ANCHOR_BPM;
-  private rate = 1;
+  private renderedKeys: string[] = [];
+  private cancelCommit: (() => void) | undefined;
   private sequence = 0;
   private lastBeatIndex: number | null = null;
   private stopPolling: (() => void) | undefined;
@@ -129,6 +133,8 @@ export class ExpoAudioMetronome implements NativeMetronome {
 
   stop(): void {
     this.assertPrepared("stop");
+    this.cancelCommit?.();
+    this.cancelCommit = undefined;
     this.player?.pause();
     this.player?.seekTo(0);
     this.endBeatPolling();
@@ -146,19 +152,24 @@ export class ExpoAudioMetronome implements NativeMetronome {
       );
     }
 
-    this.config = { ...this.config, bpm };
-    const rate = bpm / this.anchorBpm;
+    const next = { ...this.config, bpm };
+    this.config = next;
+    this.state = { ...this.state, bpm };
 
-    if (rate >= MIN_RATE && rate <= MAX_RATE) {
-      // Resampling keeps the loop running, so the measure phase is preserved.
-      this.rate = rate;
-      this.player?.setPlaybackRate(rate);
-    } else {
-      this.loadTrackFor(this.config);
-      if (this.state.status === "playing") this.player?.play();
+    if (this.state.status !== "playing") {
+      // Nothing is audible yet, so render now and let the next start be instant.
+      this.loadTrackFor(next);
+      return;
     }
 
-    this.state = { ...this.state, bpm };
+    // While playing, hold the swap briefly so a held stepper renders once.
+    this.cancelCommit?.();
+    this.cancelCommit = this.dependencies.scheduleCommit(() => {
+      this.cancelCommit = undefined;
+      if (!this.config) return;
+      this.loadTrackFor(this.config);
+      if (this.state.status === "playing") this.player?.play();
+    }, TEMPO_COMMIT_MS);
   }
 
   updatePattern(config: MetronomeConfig): void {
@@ -186,6 +197,8 @@ export class ExpoAudioMetronome implements NativeMetronome {
 
   /** Releases the player. Callers own this because the engine outlives screens. */
   release(): void {
+    this.cancelCommit?.();
+    this.cancelCommit = undefined;
     this.endBeatPolling();
     this.player?.remove();
     this.player = undefined;
@@ -193,18 +206,18 @@ export class ExpoAudioMetronome implements NativeMetronome {
   }
 
   private loadTrackFor(config: MetronomeConfig): void {
-    this.anchorBpm = chooseAnchorBpm(config.bpm);
-    this.rate = config.bpm / this.anchorBpm;
-
     const sample = this.dependencies.loadSample(config.soundId);
-    this.track = renderClickTrack({
-      config: { ...config, bpm: this.anchorBpm },
-      sample,
-    });
+    this.track = renderClickTrack({ config, sample });
 
     const bytes = encodeWav(this.track.pcm, this.track.sampleRate);
-    const key = `${config.soundId}-${this.anchorBpm}-${config.numerator}-${config.denominator}-${config.subdivision}-${config.accents.join("")}`;
+    const key = trackKey(config);
     const uri = this.dependencies.writeTrack(bytes, key);
+
+    this.renderedKeys = [
+      key,
+      ...this.renderedKeys.filter((existing) => existing !== key),
+    ].slice(0, TRACK_CACHE_SIZE);
+    this.dependencies.pruneTracks?.(this.renderedKeys);
 
     if (!this.player) {
       this.player = this.dependencies.createPlayer(uri);
@@ -212,7 +225,7 @@ export class ExpoAudioMetronome implements NativeMetronome {
       this.player.replace(uri);
     }
     this.player.loop = true;
-    this.player.setPlaybackRate(this.rate);
+    this.lastBeatIndex = null;
   }
 
   private beginBeatPolling(): void {
