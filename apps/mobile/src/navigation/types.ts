@@ -19,6 +19,7 @@ export type PracticeStackParamList = {
   MeasureLibrary: undefined;
   Settings: undefined;
   SoundLibrary: undefined;
+  ChantLibrary: undefined;
 };
 
 export const PRACTICE_ROUTE_NAMES = [
@@ -31,6 +32,7 @@ export const PRACTICE_ROUTE_NAMES = [
   "MeasureLibrary",
   "Settings",
   "SoundLibrary",
+  "ChantLibrary",
 ] as const satisfies readonly (keyof PracticeStackParamList)[];
 
 export type PracticeRouteName = (typeof PRACTICE_ROUTE_NAMES)[number];

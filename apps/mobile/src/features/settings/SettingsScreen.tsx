@@ -15,11 +15,13 @@ import { useTheme } from "../../design-system/ThemeProvider";
 export type SettingsScreenProps = {
   readonly viewModel?: SettingsViewModel;
   readonly onOpenSoundLibrary?: () => void;
+  readonly onOpenChantLibrary?: () => void;
 };
 
 export function SettingsScreen({
   viewModel,
   onOpenSoundLibrary,
+  onOpenChantLibrary,
 }: SettingsScreenProps) {
   const model = viewModel ?? createSettingsPreviewViewModel();
   const theme = useTheme();
@@ -81,6 +83,16 @@ export function SettingsScreen({
           isLoading={false}
           accessibilityHint="녹음한 소리를 만들고 선택합니다"
           onPress={() => onOpenSoundLibrary?.()}
+        />
+
+        <AppButton
+          label="구음 녹음하기"
+          intent="secondary"
+          size="large"
+          isDisabled={!onOpenChantLibrary}
+          isLoading={false}
+          accessibilityHint="박자를 읽어줄 소리를 직접 녹음합니다"
+          onPress={() => onOpenChantLibrary?.()}
         />
 
         <View style={{ marginTop: theme.spacing.lg }}>

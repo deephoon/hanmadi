@@ -12,6 +12,7 @@ import { ConnectedPracticePlayerScreen } from "../features/player/ConnectedPract
 import { ConnectedPracticeHomeScreen } from "../features/practice/ConnectedPracticeHomeScreen";
 import { ConnectedMeasureSetupScreen } from "../features/setup/ConnectedMeasureSetupScreen";
 import { ConnectedSettingsScreen } from "../features/settings/ConnectedSettingsScreen";
+import { ConnectedChantLibraryScreen } from "../features/chant/ConnectedChantLibraryScreen";
 import { ConnectedSoundLibraryScreen } from "../features/sounds/ConnectedSoundLibraryScreen";
 import { ConnectedTunerScreen } from "../features/tuner/ConnectedTunerScreen";
 import type {
@@ -137,12 +138,18 @@ export function PracticeNavigator({
         {({ navigation }) => (
           <ConnectedSettingsScreen
             onOpenSoundLibrary={() => navigation.navigate("SoundLibrary")}
+            onOpenChantLibrary={() => navigation.navigate("ChantLibrary")}
           />
         )}
       </Stack.Screen>
       <Stack.Screen name="SoundLibrary">
         {({ navigation }) => (
           <ConnectedSoundLibraryScreen onBack={() => navigation.goBack()} />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="ChantLibrary">
+        {({ navigation }) => (
+          <ConnectedChantLibraryScreen onBack={() => navigation.goBack()} />
         )}
       </Stack.Screen>
     </Stack.Navigator>
