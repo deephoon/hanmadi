@@ -35,6 +35,17 @@ export type RenderClickTrackOptions = {
    * boundaries, and every boundary costs timing accuracy on a platform player.
    */
   readonly measureCount?: number;
+  /**
+   * Spoken syllables mixed on top of the clicks, so the player hears "토마토"
+   * where the notes are rather than counting along to a bare beat.
+   */
+  readonly voices?: readonly ChantVoice[];
+};
+
+export type ChantVoice = {
+  /** Where the syllable lands, in beats from the start of the measure. */
+  readonly offsetBeats: number;
+  readonly pcm: Int16Array;
 };
 
 function toAmplitude(value: number): number {
@@ -80,6 +91,7 @@ export function renderClickTrack({
   config,
   sample = null,
   measureCount = 1,
+  voices = [],
 }: RenderClickTrackOptions): ClickTrack {
   const { bpm, numerator, denominator, subdivision, accents } = config;
   const measures = Math.max(1, Math.floor(measureCount));
@@ -124,6 +136,19 @@ export function renderClickTrack({
       for (let measure = 0; measure < measures; measure += 1) {
         mixInto(pcm, measure * measureSamples + offsetSample, click, gain);
       }
+    }
+  }
+
+  // Voices ride on top of the clicks, at full gain so the word leads and the
+  // click stays underneath it as the reference.
+  for (const voice of voices) {
+    if (voice.pcm.length === 0) continue;
+
+    const offsetSample = Math.round(voice.offsetBeats * samplesPerBeat);
+    if (offsetSample < 0 || offsetSample >= measureSamples) continue;
+
+    for (let measure = 0; measure < measures; measure += 1) {
+      mixInto(pcm, measure * measureSamples + offsetSample, voice.pcm, 1);
     }
   }
 

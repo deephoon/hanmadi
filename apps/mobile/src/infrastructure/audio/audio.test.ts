@@ -126,6 +126,45 @@ describe("renderClickTrack", () => {
     expect(accentPeak).toBeGreaterThan(plainPeak);
   });
 
+  it("lays a spoken syllable on the beat it belongs to", () => {
+    const syllable = new Int16Array(2205).fill(20000); // 50ms of tone
+    const withVoice = renderClickTrack({
+      config: baseConfig,
+      voices: [{ offsetBeats: 2, pcm: syllable }],
+    });
+    const withoutVoice = renderClickTrack({ config: baseConfig });
+
+    // Beat three of 4/4 at 120 BPM sits one second in.
+    expect(peakNear(withVoice.pcm, 1)).toBeGreaterThan(
+      peakNear(withoutVoice.pcm, 1),
+    );
+    // A beat that was given no syllable is untouched.
+    expect(peakNear(withVoice.pcm, 1.5)).toBe(peakNear(withoutVoice.pcm, 1.5));
+  });
+
+  it("repeats the syllables in every measure the buffer holds", () => {
+    const syllable = new Int16Array(2205).fill(20000);
+    const track = renderClickTrack({
+      config: baseConfig,
+      measureCount: 2,
+      voices: [{ offsetBeats: 0, pcm: syllable }],
+    });
+
+    // The second measure starts two seconds in and must sound the same.
+    expect(peakNear(track.pcm, 2)).toBe(peakNear(track.pcm, 0));
+  });
+
+  it("drops a syllable that would fall past the end of the measure", () => {
+    const syllable = new Int16Array(2205).fill(20000);
+
+    expect(() =>
+      renderClickTrack({
+        config: baseConfig,
+        voices: [{ offsetBeats: 9, pcm: syllable }],
+      }),
+    ).not.toThrow();
+  });
+
   it("places a click at every subdivision", () => {
     const track = renderClickTrack({
       config: { ...baseConfig, subdivision: 2 },
