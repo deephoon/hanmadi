@@ -26,6 +26,7 @@ const COUNT_MODE_OPTIONS: readonly SegmentOption<CountMode>[] = [
   { label: "숫자", value: "number" },
   { label: "리듬 말", value: "rhythm" },
   { label: "둘 다", value: "both" },
+  { label: "구음", value: "chant" },
 ];
 
 export function MeasureSetupScreen({ viewModel }: MeasureSetupScreenProps) {

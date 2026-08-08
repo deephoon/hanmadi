@@ -4,13 +4,20 @@ import {
   ExpoAudioMetronome,
   type ClickTrackPlayer,
 } from "./ExpoAudioMetronome";
+import type { ChantVoice } from "./renderClickTrack";
 
 export type ClickSampleSource = {
   /** Returns mono 44.1kHz PCM for a recorded sound, or null for built-ins. */
   loadSample(soundId: string): Int16Array | null;
 };
 
+export type ChantVoiceSource = {
+  /** Syllables to speak over the pattern; empty when none were recorded. */
+  current(): readonly ChantVoice[];
+};
+
 const NO_SAMPLES: ClickSampleSource = { loadSample: () => null };
+const NO_VOICES: ChantVoiceSource = { current: () => [] };
 
 /**
  * `expo-audio` touches its native module at import time, which fails in the
@@ -28,6 +35,7 @@ function trackDirectory(): Directory {
 
 export function createExpoAudioMetronome(
   samples: ClickSampleSource = NO_SAMPLES,
+  voices: ChantVoiceSource = NO_VOICES,
 ): ExpoAudioMetronome {
   return new ExpoAudioMetronome({
     activateSession: async () => {
@@ -82,6 +90,8 @@ export function createExpoAudioMetronome(
     },
 
     loadSample: (soundId) => samples.loadSample(soundId),
+
+    loadVoices: () => voices.current(),
 
     // Display-only polling. Audio scheduling stays inside the player (ADR-002).
     startPolling: (callback, intervalMs) => {

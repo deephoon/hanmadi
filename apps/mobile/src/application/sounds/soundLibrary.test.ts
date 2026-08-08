@@ -63,6 +63,8 @@ function createHarness(options: { decodable?: boolean } = {}) {
     forget: (soundId) => {
       cached.delete(soundId);
     },
+    loadSample: (soundId) =>
+      cached.has(soundId) ? Int16Array.from([1, 2, 3]) : null,
   };
 
   let nextId = 0;
@@ -243,6 +245,29 @@ describe("createSoundLibrary", () => {
 
   it("never deletes a built-in sound", async () => {
     expect(await harness.library.remove(BUILTIN_CLICK_SOUND_ID)).toBe(false);
+  });
+
+  it("places each recorded syllable at its beat and skips the rest", async () => {
+    await harness.library.startRecording();
+    await harness.library.finishRecording("토", { chantSyllable: "토" });
+
+    const voices = await harness.library.chantVoicesFor(
+      [
+        { tick: 0, text: "토" },
+        { tick: 240, text: "마" }, // never recorded
+        { tick: 480, text: "토" },
+      ],
+      240,
+    );
+
+    expect(voices.map(({ offsetBeats }) => offsetBeats)).toEqual([0, 2]);
+    expect(voices[0]?.pcm.length).toBe(3);
+  });
+
+  it("says nothing when no syllable has been recorded yet", async () => {
+    expect(
+      await harness.library.chantVoicesFor([{ tick: 0, text: "토" }], 240),
+    ).toEqual([]);
   });
 
   it("keeps a recorded chant syllable out of the click voice list", async () => {

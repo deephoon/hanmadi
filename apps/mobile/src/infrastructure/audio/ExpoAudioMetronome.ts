@@ -11,7 +11,11 @@ import {
 } from "@hanmadi/audio-contracts";
 
 import { encodeWav } from "./wav";
-import { renderClickTrack, type ClickTrack } from "./renderClickTrack";
+import {
+  renderClickTrack,
+  type ChantVoice,
+  type ClickTrack,
+} from "./renderClickTrack";
 
 /**
  * Every tempo is rendered exactly. An earlier version rendered a nearby anchor
@@ -59,6 +63,11 @@ export type ExpoAudioMetronomeDependencies = {
   createPlayer(uri: string): ClickTrackPlayer;
   /** Resolves a recorded click sample; built-in sounds return null. */
   loadSample(soundId: string): Int16Array | null;
+  /**
+   * Syllables to speak over the pattern. Left out when the player has not
+   * recorded a chant, in which case only the clicks are heard.
+   */
+  loadVoices?(): readonly ChantVoice[];
   /** Injected so beat telemetry can be driven deterministically in tests. */
   startPolling(callback: () => void, intervalMs: number): () => void;
   /**
@@ -70,6 +79,14 @@ export type ExpoAudioMetronomeDependencies = {
   pruneTracks?(keysToKeep: readonly string[]): void;
   now(): number;
 };
+
+/** Identifies a set of syllables by where they fall and how long they run. */
+function voiceKey(voices: readonly ChantVoice[]): string {
+  if (voices.length === 0) return "novoice";
+  return voices
+    .map((voice) => `${voice.offsetBeats}:${voice.pcm.length}`)
+    .join(",");
+}
 
 function trackKey(config: MetronomeConfig, measures: number): string {
   return [
@@ -266,10 +283,18 @@ export class ExpoAudioMetronome implements NativeMetronome {
   private loadTrackFor(config: MetronomeConfig): void {
     const measures = measuresPerBuffer(config);
     const sample = this.dependencies.loadSample(config.soundId);
-    this.track = renderClickTrack({ config, sample, measureCount: measures });
+    const voices = this.dependencies.loadVoices?.() ?? [];
+    this.track = renderClickTrack({
+      config,
+      sample,
+      measureCount: measures,
+      voices,
+    });
 
     const bytes = encodeWav(this.track.pcm, this.track.sampleRate);
-    const key = trackKey(config, measures);
+    // Two patterns can share a config yet speak different words, so the cache
+    // key has to account for what is being said.
+    const key = `${trackKey(config, measures)}-${voiceKey(voices)}`;
     const uri = this.dependencies.writeTrack(bytes, key);
 
     this.renderedKeys = [

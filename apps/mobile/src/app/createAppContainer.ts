@@ -45,6 +45,7 @@ import {
   type ClickSoundFileStore,
   type SoundLibrary,
 } from "../application/sounds/createSoundLibrary";
+import { ChantVoiceStore } from "../infrastructure/audio/ChantVoiceStore";
 import { resolveAudioMode, type AudioMode } from "./audioMode";
 
 const NO_SAMPLE_STORE: ClickSampleStore = {
@@ -88,6 +89,8 @@ export type AppContainer = {
   readonly playbackStore: ReturnType<typeof createPlaybackStore>;
   readonly tunerStore: ReturnType<typeof createTunerStore>;
   readonly soundLibrary: SoundLibrary;
+  /** Where a screen leaves the syllables the metronome should speak. */
+  readonly chantVoices: ChantVoiceStore;
 };
 
 export type AppContainerOptions = {
@@ -103,6 +106,7 @@ export type AppContainerOptions = {
   readonly clickSounds?: ClickSoundRepository;
   readonly clickSoundFiles?: ClickSoundFileStore;
   readonly clickSamples?: ClickSampleStore;
+  readonly chantVoices?: ChantVoiceStore;
   readonly recorder?: AudioRecordingGateway;
   readonly soundPreview?: SoundPreviewPlayer;
   readonly createId?: () => string;
@@ -208,5 +212,6 @@ export function createAppContainer(
     playbackStore: createPlaybackStore(),
     tunerStore: createTunerStore(),
     soundLibrary,
+    chantVoices: options.chantVoices ?? new ChantVoiceStore(),
   };
 }

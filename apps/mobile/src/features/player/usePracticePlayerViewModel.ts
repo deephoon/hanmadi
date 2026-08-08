@@ -1,5 +1,9 @@
 import type { MetronomeConfig } from "@hanmadi/audio-contracts";
-import { calculateBeatPositions, type MeasureCard } from "@hanmadi/domain";
+import {
+  calculateBeatPositions,
+  calculateChantSyllables,
+  type MeasureCard,
+} from "@hanmadi/domain";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 
@@ -44,7 +48,8 @@ export type UsePracticePlayerViewModelOptions = {
 export function usePracticePlayerViewModel(
   options: UsePracticePlayerViewModelOptions,
 ): PracticePlayerViewModel {
-  const { audio, cards, playbackStore, soundLibrary } = useAppContainer();
+  const { audio, cards, chantVoices, playbackStore, soundLibrary } =
+    useAppContainer();
   const playbackStatus = useStore(playbackStore, (state) => state.status);
   const playbackError = useStore(playbackStore, (state) => state.error);
   const [card, setCard] = useState<MeasureCard | null>(null);
@@ -126,6 +131,32 @@ export function usePracticePlayerViewModel(
     return () => subscription.remove();
   }, [metronome]);
 
+  // The engine renders from a meter and a tempo, so the words that belong to
+  // this card's notes are handed over before it starts.
+  useEffect(() => {
+    if (!card || card.countMode !== "chant") {
+      chantVoices.clear();
+      return;
+    }
+
+    let isCurrent = true;
+    void soundLibrary
+      .chantVoicesFor(
+        calculateChantSyllables(card.rhythmEvents, card.timeSignature),
+        card.timeSignature.ticksPerBeat,
+      )
+      .then((voices) => {
+        if (isCurrent) chantVoices.set(voices);
+      })
+      .catch(() => {
+        if (isCurrent) chantVoices.clear();
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [card, chantVoices, soundLibrary]);
+
   const buildConfig = useCallback((): MetronomeConfig | null => {
     if (!card) return null;
     return {
@@ -136,7 +167,9 @@ export function usePracticePlayerViewModel(
       accents: beatPositions.map(({ isPrimaryAccent }) =>
         isPrimaryAccent ? 1 : 0,
       ),
-      countMode: card.countMode,
+      // The engine only knows how to click; a chant is carried by the
+      // syllables handed over separately, not by the config.
+      countMode: card.countMode === "chant" ? "click" : card.countMode,
       soundId: soundLibrary.selectedId(),
     };
   }, [beatPositions, card, soundLibrary]);

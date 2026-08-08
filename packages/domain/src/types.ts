@@ -17,7 +17,8 @@ export const RHYTHM_DURATIONS = {
 export const SUPPORTED_DENOMINATORS = [2, 4, 8, 16] as const;
 
 export type TimeSignatureDenominator = (typeof SUPPORTED_DENOMINATORS)[number];
-export type CountMode = "number" | "rhythm" | "both" | "click";
+/** "chant" speaks the rhythm in words; the rest keep the older behaviours. */
+export type CountMode = "number" | "rhythm" | "both" | "click" | "chant";
 export type InstrumentMode = "melodic" | "percussion";
 export type RhythmEventType = "note" | "rest";
 export type PercussionSound =

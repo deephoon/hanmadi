@@ -1,3 +1,4 @@
+import type { ChantSyllable } from "@hanmadi/domain";
 import type { MicrophonePermissionGateway } from "../permissions/MicrophonePermissionGateway";
 import type { SettingsStore } from "../settings/SettingsStore";
 import { METRONOME_SOUND_SETTING_KEY } from "../settings/settingKeys";
@@ -21,6 +22,14 @@ export type ClickSampleStore = {
   /** Decodes and caches a recorded file so the engine can read it. */
   load(sound: ClickSound): Promise<boolean>;
   forget(soundId: string): void;
+  /** Decoded PCM for a sound already loaded, when the store keeps it. */
+  loadSample?(soundId: string): Int16Array | null;
+};
+
+/** A syllable ready to be mixed, placed in beats from the measure start. */
+export type ChantVoice = {
+  readonly offsetBeats: number;
+  readonly pcm: Int16Array;
 };
 
 export type ClickSoundFileStore = {
@@ -113,6 +122,34 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
       return;
     }
     await samples.load(recorded);
+  }
+
+  /**
+   * Turns named syllables into the voices the engine mixes, decoding each
+   * recording on the way. A syllable with no recording is skipped, so a
+   * half-finished chant still says the words it has.
+   */
+  async function chantVoicesFor(
+    syllables: readonly ChantSyllable[],
+    ticksPerBeat: number,
+  ): Promise<readonly ChantVoice[]> {
+    if (ticksPerBeat <= 0) return [];
+
+    const recordings = await listChantRecordings();
+    const voices: ChantVoice[] = [];
+
+    for (const { tick, text } of syllables) {
+      const recorded = recordings.get(text);
+      if (!recorded) continue;
+
+      await samples.load(recorded);
+      const pcm = samples.loadSample?.(recorded.id);
+      if (!pcm || pcm.length === 0) continue;
+
+      voices.push({ offsetBeats: tick / ticksPerBeat, pcm });
+    }
+
+    return voices;
   }
 
   async function startRecording(): Promise<void> {
@@ -235,6 +272,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
   return {
     list,
     listChantRecordings,
+    chantVoicesFor,
     selectedId,
     select,
     primeSelected,
