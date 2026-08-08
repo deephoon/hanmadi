@@ -16,6 +16,23 @@ Expose typed Turbo Native Modules. Beat callbacks include a sequence number and 
 
 The tuner captures microphone samples natively and emits pitch, cents, level, and confidence samples. Low-confidence samples are a valid analysis state, not an exception.
 
+### Amendment (2026-08-08): Expo device engine as an interim implementation
+
+No Turbo Module exists yet, and iOS Expo Go cannot load one, so the product had no sound at all. An `expo-audio` engine now fills that gap (`apps/mobile/src/infrastructure/audio/ExpoAudioMetronome.ts`).
+
+**The no-JavaScript-scheduling invariant holds.** One measure of clicks is rendered to a WAV file and handed to the native player with `loop = true`; the player repeats it from the audio clock. JavaScript never schedules a click. Tempo changes inside a 0.75–1.5 window are applied with `playbackRate`, so the loop is resampled rather than restarted and no phase is lost. Outside that window the measure is re-rendered against a new anchor tempo.
+
+The only timer in this path polls `player.currentTime` at 30Hz to drive the beat indicator. It is display-only, matching the existing `STATE_MODEL.md` rule that beat telemetry never schedules audio.
+
+Boundaries of this engine, stated plainly:
+
+- Loop-boundary accuracy depends on the platform player, not on sample-frame scheduling. Long-run drift is unmeasured.
+- Interruptions, route changes, and background policy are whatever `expo-audio` does; the engine does not own them.
+- The tuner has no counterpart. `UnavailableNativeTuner` reports unavailability rather than faking analysis.
+- Screens label the active engine (`engineNotice` in `apps/mobile/src/features/audioMessages.ts`), so the device engine is never mistaken for the native one.
+
+The native AVAudioEngine/Oboe decision above is unchanged and remains the target for release.
+
 ## Alternatives
 
 - `setInterval` plus a JavaScript sound player is rejected because it cannot meet timing or background requirements.

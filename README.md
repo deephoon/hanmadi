@@ -8,10 +8,13 @@
 - 정수 Tick 기반 마디 검증·편집 도메인
 - SQLite 카드 저장소와 SQLite key-value 설정 adapter
 - 메트로놈·튜너 TurboModule 계약과 deterministic mock
+- 직접 녹음한 소리를 메트로놈 음으로 쓰는 사운드 라이브러리 (설정 → 메트로놈 소리 고르기)
 - React Navigation 기반 3개 root tab과 8개 연습 stack route
 - 디자인 토큰 schema와 교체 가능한 기반 컴포넌트 계약
 
-AVAudioEngine, Oboe, 네이티브 피치 검출은 아직 구현되지 않았습니다. 오디오 mock은 소리·마이크·오디오 정확도를 제공하지 않으며, 네이티브 구현이 없으면 화면은 `unavailable` 상태를 표시합니다.
+AVAudioEngine, Oboe, 네이티브 피치 검출은 아직 구현되지 않았습니다. 그 대신 `expo-audio` 기반 내장 엔진이 한 마디 분량 클릭을 렌더링해 loop 재생하므로 **Expo Go에서도 메트로놈과 연습 재생 소리가 납니다.** 반복은 네이티브 플레이어가 담당하며 JavaScript 타이머는 스케줄링에 관여하지 않습니다(ADR-002 Amendment). 정밀 타이밍은 여전히 미검증이고, 화면이 현재 사용 중인 엔진을 표시합니다.
+
+튜너는 마이크 분석이 네이티브 전용이라 `unavailable`로 남습니다.
 
 촬영·크롭은 VisionKit/ML Kit 문서 스캐너가 아니라 OS 이미지 픽커·편집기와 Expo image manipulator로 동작합니다.
 
@@ -58,15 +61,17 @@ curl -s "https://itunes.apple.com/lookup?id=982107779" | grep -o '"version":"[^"
 
 ```bash
 npm ci
-npm run start:go        # 오디오는 unavailable로 표시됨
-npm run start:go:mock   # 결정적 mock 오디오 (무음)
+npm run start:go        # 내장 expo-audio 엔진으로 소리 재생
+npm run start:go:mock   # 결정적 mock 오디오 (무음, 테스트용)
 ```
 
 터미널 QR 코드를 Expo Go로 스캔합니다.
 
 **Expo Go에서 동작하는 것**: 화면·네비게이션·디자인 시스템, 사진 선택·촬영·크롭, 마디 설정, 리듬 편집(탭·드래그·undo/redo), SQLite 저장·재열기·삭제.
 
-**Expo Go에서 동작하지 않는 것**: 소리 전부. `HanmadiMetronome`·`HanmadiTuner` Turbo Module은 Expo Go 클라이언트에 링크되어 있지 않으므로 `TurboModuleRegistry.get()`이 `null`을 반환하고, 화면은 조용한 mock 폴백 대신 `unavailable` 상태를 표시합니다. 튜너의 마이크 분석도 동일합니다.
+**Expo Go에서 동작하는 소리**: 메트로놈과 연습 재생. 내장 `expo-audio` 엔진이 사용되며 화면에 그 사실이 표시됩니다. 녹음한 소리도 사용할 수 있습니다.
+
+**Expo Go에서 동작하지 않는 것**: 튜너의 음정 분석. 네이티브 마이크 탭이 필요하므로 `unavailable`로 표시됩니다. iOS는 녹음이 WAV로 저장되어 그대로 사용되지만, Android는 압축 포맷으로만 녹음되어 메트로놈 음으로 변환하지 못할 수 있으며 이때는 저장이 거부되고 이유가 표시됩니다.
 
 **Expo Go는 릴리스 검증 경로가 아닙니다.** 오디오 지연, 누적 타이밍 오차, 인터럽트 동작, 실제 권한 흐름은 Custom Development Build에서만 검증됩니다. ADR-001을 참조하십시오.
 

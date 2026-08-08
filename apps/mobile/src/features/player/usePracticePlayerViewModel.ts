@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
+import {
+  AUDIO_UNAVAILABLE_MESSAGE,
+  engineNotice,
+  toUserAudioMessage,
+} from "../audioMessages";
 import type { PlaybackViewStatus } from "../../application/playback/createPlaybackStore";
 import type { MeasureCardRepository } from "../../application/repositories/MeasureCardRepository";
 import type { PracticePlayerViewModel } from "./viewModel";
@@ -39,7 +44,7 @@ export type UsePracticePlayerViewModelOptions = {
 export function usePracticePlayerViewModel(
   options: UsePracticePlayerViewModelOptions,
 ): PracticePlayerViewModel {
-  const { audio, cards, playbackStore } = useAppContainer();
+  const { audio, cards, playbackStore, soundLibrary } = useAppContainer();
   const playbackStatus = useStore(playbackStore, (state) => state.status);
   const playbackError = useStore(playbackStore, (state) => state.error);
   const [card, setCard] = useState<MeasureCard | null>(null);
@@ -80,7 +85,9 @@ export function usePracticePlayerViewModel(
   const prepare = useCallback(() => {
     if (!card) return;
     if (audio.status === "unavailable") {
-      playbackStore.getState().fail("native-unavailable", audio.reason);
+      playbackStore
+        .getState()
+        .fail("native-unavailable", AUDIO_UNAVAILABLE_MESSAGE);
       return;
     }
     if (!metronome) return;
@@ -93,9 +100,7 @@ export function usePracticePlayerViewModel(
           .getState()
           .fail(
             "initialization-failed",
-            cause instanceof Error
-              ? cause.message
-              : "오디오를 준비하지 못했습니다.",
+            toUserAudioMessage(cause, "오디오를 준비하지 못했습니다."),
           ),
       );
   }, [audio, card, metronome, playbackStore]);
@@ -132,13 +137,15 @@ export function usePracticePlayerViewModel(
         isPrimaryAccent ? 1 : 0,
       ),
       countMode: card.countMode,
-      soundId: "stick",
+      soundId: soundLibrary.selectedId(),
     };
-  }, [beatPositions, card]);
+  }, [beatPositions, card, soundLibrary]);
 
   const togglePlayback = useCallback(() => {
     if (audio.status === "unavailable") {
-      playbackStore.getState().fail("native-unavailable", audio.reason);
+      playbackStore
+        .getState()
+        .fail("native-unavailable", AUDIO_UNAVAILABLE_MESSAGE);
       return;
     }
     if (!metronome) return;
@@ -163,9 +170,7 @@ export function usePracticePlayerViewModel(
         .getState()
         .fail(
           "invalid-state",
-          cause instanceof Error
-            ? cause.message
-            : "재생을 시작하지 못했습니다.",
+          toUserAudioMessage(cause, "재생을 시작하지 못했습니다."),
         );
     }
   }, [audio, buildConfig, metronome, playbackStore]);
@@ -174,9 +179,7 @@ export function usePracticePlayerViewModel(
   const message =
     loadError ??
     playbackError?.message ??
-    (audio.status === "ready" && audio.adapters.isMock
-      ? "미리보기 모드입니다. 실제 소리는 재생되지 않습니다."
-      : null);
+    (audio.status === "ready" ? engineNotice(audio.adapters.engine) : null);
 
   return {
     title: card?.title ?? "마디 불러오는 중",

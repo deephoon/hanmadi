@@ -18,6 +18,7 @@ describe("useTunerViewModel", () => {
         adapters: {
           metronome: new MockNativeMetronome(),
           tuner,
+          engine: "mock" as const,
           isMock: true,
         },
       },

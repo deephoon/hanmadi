@@ -41,9 +41,13 @@ export type NativeAudioBindings = {
 };
 
 export class NativeAudioUnavailableError extends Error {
+  /** Screens map this to product copy; the message itself is for developers. */
+  readonly moduleName: "metronome" | "tuner";
+
   constructor(moduleName: "metronome" | "tuner") {
     super(`The native ${moduleName} module is not linked in this build`);
     this.name = "NativeAudioUnavailableError";
+    this.moduleName = moduleName;
   }
 }
 
@@ -90,15 +94,28 @@ export function createNativeTunerAdapter(
   };
 }
 
+/**
+ * `native` is the product engine. `device` is the Expo-runtime engine that loops
+ * a rendered measure; it makes sound without a linked Turbo Module but does not
+ * prove timing. `mock` is silent and selected only by an explicit flag.
+ */
+export type AudioEngine = "native" | "device" | "mock";
+
 export type AudioAdapters = {
   readonly metronome: NativeMetronome;
   readonly tuner: NativeTuner;
+  readonly engine: AudioEngine;
   readonly isMock: boolean;
 };
 
 export type AudioAdapterOptions =
   | { readonly mode: "mock" }
-  | { readonly mode: "native"; readonly bindings: NativeAudioBindings };
+  | { readonly mode: "native"; readonly bindings: NativeAudioBindings }
+  | {
+      readonly mode: "device";
+      readonly metronome: NativeMetronome;
+      readonly tuner: NativeTuner;
+    };
 
 export function createAudioAdapters(
   options: AudioAdapterOptions,
@@ -107,7 +124,17 @@ export function createAudioAdapters(
     return {
       metronome: new MockNativeMetronome(),
       tuner: new MockNativeTuner(),
+      engine: "mock",
       isMock: true,
+    };
+  }
+
+  if (options.mode === "device") {
+    return {
+      metronome: options.metronome,
+      tuner: options.tuner,
+      engine: "device",
+      isMock: false,
     };
   }
 
@@ -118,6 +145,7 @@ export function createAudioAdapters(
   return {
     metronome: createNativeMetronomeAdapter(options.bindings.metronome),
     tuner: createNativeTunerAdapter(options.bindings.tuner),
+    engine: "native",
     isMock: false,
   };
 }

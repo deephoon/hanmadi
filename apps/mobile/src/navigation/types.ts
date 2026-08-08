@@ -13,6 +13,7 @@ export type PracticeStackParamList = {
   PracticePlayer: { readonly cardId: string };
   MeasureLibrary: undefined;
   Settings: undefined;
+  SoundLibrary: undefined;
 };
 
 export const PRACTICE_ROUTE_NAMES = [
@@ -24,6 +25,7 @@ export const PRACTICE_ROUTE_NAMES = [
   "PracticePlayer",
   "MeasureLibrary",
   "Settings",
+  "SoundLibrary",
 ] as const satisfies readonly (keyof PracticeStackParamList)[];
 
 export type PracticeRouteName = (typeof PRACTICE_ROUTE_NAMES)[number];

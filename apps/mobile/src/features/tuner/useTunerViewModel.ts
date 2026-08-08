@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
+import {
+  TUNER_UNAVAILABLE_MESSAGE,
+  toUserAudioMessage,
+} from "../audioMessages";
 import { REFERENCE_A4_SETTING_KEY } from "../../application/settings/settingKeys";
 import type { TunerViewModel } from "./viewModel";
 
@@ -47,7 +51,7 @@ export function useTunerViewModel(): TunerViewModel {
       return;
     }
     if (audio.status === "unavailable") {
-      tunerStore.getState().fail(audio.reason);
+      tunerStore.getState().fail(TUNER_UNAVAILABLE_MESSAGE);
       return;
     }
     if (!tuner || status === "preparing" || status.startsWith("listening")) {
@@ -75,11 +79,7 @@ export function useTunerViewModel(): TunerViewModel {
     } catch (cause) {
       tunerStore
         .getState()
-        .fail(
-          cause instanceof Error
-            ? cause.message
-            : "튜너를 시작하지 못했습니다.",
-        );
+        .fail(toUserAudioMessage(cause, "튜너를 시작하지 못했습니다."));
     }
   }
 
@@ -91,11 +91,7 @@ export function useTunerViewModel(): TunerViewModel {
     } catch (cause) {
       tunerStore
         .getState()
-        .fail(
-          cause instanceof Error
-            ? cause.message
-            : "튜너를 정지하지 못했습니다.",
-        );
+        .fail(toUserAudioMessage(cause, "튜너를 정지하지 못했습니다."));
     }
   }
 

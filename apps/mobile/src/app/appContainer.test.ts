@@ -1,3 +1,4 @@
+import { MockNativeMetronome, MockNativeTuner } from "@hanmadi/audio-contracts";
 import { describe, expect, it } from "vitest";
 
 import { InMemorySettingsStore } from "../infrastructure/settings/InMemorySettingsStore";
@@ -13,18 +14,18 @@ describe("audio mode resolution", () => {
     expect(resolveAudioMode("mock")).toBe("mock");
   });
 
-  it("defaults to native for a missing, empty, or unknown flag", () => {
-    expect(resolveAudioMode(undefined)).toBe("native");
-    expect(resolveAudioMode("")).toBe("native");
-    expect(resolveAudioMode("Mock")).toBe("native");
-    expect(resolveAudioMode("preview")).toBe("native");
+  it("defaults to the automatic engine for a missing, empty, or unknown flag", () => {
+    expect(resolveAudioMode(undefined)).toBe("auto");
+    expect(resolveAudioMode("")).toBe("auto");
+    expect(resolveAudioMode("Mock")).toBe("auto");
+    expect(resolveAudioMode("preview")).toBe("auto");
   });
 });
 
 describe("app container audio resolution", () => {
   it("reports unavailable instead of falling back to mocks when no native module is linked", () => {
     const container = createAppContainer({
-      mode: "native",
+      mode: "auto",
       bindings: emptyBindings,
       settings: new InMemorySettingsStore(),
     });
@@ -32,6 +33,23 @@ describe("app container audio resolution", () => {
     expect(container.audio.status).toBe("unavailable");
     if (container.audio.status !== "unavailable") return;
     expect(container.audio.reason).toMatch(/metronome/i);
+  });
+
+  it("uses the device engine when no Turbo Module is linked but one is offered", () => {
+    const container = createAppContainer({
+      mode: "auto",
+      bindings: emptyBindings,
+      createDeviceAudio: () => ({
+        metronome: new MockNativeMetronome(),
+        tuner: new MockNativeTuner(),
+      }),
+      settings: new InMemorySettingsStore(),
+    });
+
+    expect(container.audio.status).toBe("ready");
+    if (container.audio.status !== "ready") return;
+    expect(container.audio.adapters.engine).toBe("device");
+    expect(container.audio.adapters.isMock).toBe(false);
   });
 
   it("exposes deterministic mocks as mocks, never as production adapters", () => {
@@ -48,7 +66,7 @@ describe("app container audio resolution", () => {
 
   it("starts in an idle playback state that does not claim audio is running", () => {
     const container = createAppContainer({
-      mode: "native",
+      mode: "auto",
       bindings: emptyBindings,
       settings: new InMemorySettingsStore(),
     });

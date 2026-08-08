@@ -27,7 +27,31 @@ import {
   type AudioAdapters,
   type NativeAudioBindings,
 } from "../native/adapters/createNativeAudioAdapters";
+import {
+  UnsupportedAudioRecordingGateway,
+  type AudioRecordingGateway,
+} from "../application/sounds/AudioRecordingGateway";
+import {
+  InMemoryClickSoundRepository,
+  type ClickSoundRepository,
+} from "../application/sounds/ClickSoundRepository";
+import {
+  createSoundLibrary,
+  type ClickSampleStore,
+  type ClickSoundFileStore,
+  type SoundLibrary,
+} from "../application/sounds/createSoundLibrary";
 import { resolveAudioMode, type AudioMode } from "./audioMode";
+
+const NO_SAMPLE_STORE: ClickSampleStore = {
+  load: async () => false,
+  forget: () => {},
+};
+
+const NO_SOUND_FILES: ClickSoundFileStore = {
+  persist: async (sourceUri) => sourceUri,
+  remove: async () => {},
+};
 
 /**
  * Resolving the real Turbo Module bindings pulls in React Native, so that step
@@ -59,17 +83,23 @@ export type AppContainer = {
   readonly practiceSession: ReturnType<typeof createPracticeSession>;
   readonly playbackStore: ReturnType<typeof createPlaybackStore>;
   readonly tunerStore: ReturnType<typeof createTunerStore>;
+  readonly soundLibrary: SoundLibrary;
 };
 
 export type AppContainerOptions = {
   readonly mode?: AudioMode;
   readonly bindings?: NativeAudioBindings;
+  readonly createDeviceAudio?: DeviceAudioFactory;
   readonly settings?: SettingsStore;
   readonly screenAwake?: ScreenAwakeGateway;
   readonly images?: ImageWorkflowGateway;
   readonly imageAssets?: ImageAssetStore;
   readonly cards?: MeasureCardRepository;
   readonly microphonePermissions?: MicrophonePermissionGateway;
+  readonly clickSounds?: ClickSoundRepository;
+  readonly clickSoundFiles?: ClickSoundFileStore;
+  readonly clickSamples?: ClickSampleStore;
+  readonly recorder?: AudioRecordingGateway;
   readonly createId?: () => string;
   readonly now?: () => string;
 };
@@ -81,21 +111,47 @@ function createDefaultId(): string {
   return `measure-${Date.now()}-${generatedId}`;
 }
 
+/**
+ * Builds the Expo-runtime engine. Injected so the container stays constructible
+ * in a plain Node test environment, where `expo-audio` cannot be imported.
+ */
+export type DeviceAudioFactory = () => {
+  readonly metronome: AudioAdapters["metronome"];
+  readonly tuner: AudioAdapters["tuner"];
+};
+
 function resolveAudio(
   mode: AudioMode,
   bindings: NativeAudioBindings,
+  createDeviceAudio: DeviceAudioFactory | undefined,
 ): AudioResolution {
+  if (mode === "mock") {
+    return { status: "ready", adapters: createAudioAdapters({ mode: "mock" }) };
+  }
+
   try {
-    const adapters =
-      mode === "mock"
-        ? createAudioAdapters({ mode: "mock" })
-        : createAudioAdapters({ mode: "native", bindings });
-    return { status: "ready", adapters };
+    return {
+      status: "ready",
+      adapters: createAudioAdapters({ mode: "native", bindings }),
+    };
   } catch (cause) {
-    if (cause instanceof NativeAudioUnavailableError) {
+    if (!(cause instanceof NativeAudioUnavailableError)) throw cause;
+
+    // No Turbo Module in this build. The device engine still makes sound, so
+    // falling back to it is honest as long as the UI says which engine plays.
+    if (!createDeviceAudio) {
       return { status: "unavailable", reason: cause.message };
     }
-    throw cause;
+
+    const device = createDeviceAudio();
+    return {
+      status: "ready",
+      adapters: createAudioAdapters({
+        mode: "device",
+        metronome: device.metronome,
+        tuner: device.tuner,
+      }),
+    };
   }
 }
 
@@ -108,6 +164,19 @@ export function createAppContainer(
   const imageAssets = options.imageAssets ?? new PassthroughImageAssetStore();
   const microphonePermissions =
     options.microphonePermissions ?? new InMemoryMicrophonePermissionGateway();
+  const settings = options.settings ?? new InMemorySettingsStore();
+  const createId = options.createId ?? createDefaultId;
+  const now = options.now ?? (() => new Date().toISOString());
+  const soundLibrary = createSoundLibrary({
+    sounds: options.clickSounds ?? new InMemoryClickSoundRepository(),
+    files: options.clickSoundFiles ?? NO_SOUND_FILES,
+    recorder: options.recorder ?? new UnsupportedAudioRecordingGateway(),
+    samples: options.clickSamples ?? NO_SAMPLE_STORE,
+    permissions: microphonePermissions,
+    settings,
+    createId,
+    now,
+  });
   const practiceFlowStore = createPracticeFlowStore();
   const editorStore = createRhythmEditorStore();
   const practiceSession = createPracticeSession({
@@ -115,13 +184,13 @@ export function createAppContainer(
     flowStore: practiceFlowStore,
     editorStore,
     imageAssets,
-    createId: options.createId ?? createDefaultId,
-    now: options.now ?? (() => new Date().toISOString()),
+    createId,
+    now,
   });
 
   return {
-    audio: resolveAudio(mode, bindings),
-    settings: options.settings ?? new InMemorySettingsStore(),
+    audio: resolveAudio(mode, bindings, options.createDeviceAudio),
+    settings,
     screenAwake: options.screenAwake ?? new NoopScreenAwakeGateway(),
     images: options.images ?? new InMemoryImageWorkflowGateway(),
     imageAssets,
@@ -132,5 +201,6 @@ export function createAppContainer(
     practiceSession,
     playbackStore: createPlaybackStore(),
     tunerStore: createTunerStore(),
+    soundLibrary,
   };
 }

@@ -18,6 +18,7 @@ import { createPlaybackStore } from "../../application/playback/createPlaybackSt
 import { InMemorySettingsStore } from "../../infrastructure/settings/InMemorySettingsStore";
 import { MetronomeScreen } from "./MetronomeScreen";
 import { useMetronomeViewModel } from "./useMetronomeViewModel";
+import { AUDIO_UNAVAILABLE_MESSAGE } from "../audioMessages";
 
 type TestSetup = {
   readonly container: AppContainer;
@@ -33,7 +34,12 @@ function createReadySetup(): TestSetup {
       ...container,
       audio: {
         status: "ready",
-        adapters: { metronome, tuner: new MockNativeTuner(), isMock: true },
+        adapters: {
+          metronome,
+          tuner: new MockNativeTuner(),
+          engine: "mock" as const,
+          isMock: true,
+        },
       },
       settings: new InMemorySettingsStore(),
       playbackStore: createPlaybackStore(),
@@ -42,7 +48,7 @@ function createReadySetup(): TestSetup {
 }
 
 function createUnavailableSetup(): AppContainer {
-  const container = createAppContainer({ mode: "native" });
+  const container = createAppContainer({ mode: "auto" });
   return {
     ...container,
     audio: {
@@ -211,7 +217,8 @@ describe("useMetronomeViewModel", () => {
     });
 
     await waitFor(() => expect(result.current.status).toBe("error"));
-    expect(result.current.message).toMatch(/not linked/);
+    // Users see product copy, never the engine's developer message.
+    expect(result.current.message).toBe(AUDIO_UNAVAILABLE_MESSAGE);
 
     await act(async () => result.current.togglePlayback());
     expect(result.current.status).toBe("error");

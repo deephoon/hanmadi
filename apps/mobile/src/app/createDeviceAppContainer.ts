@@ -7,24 +7,49 @@ import { ExpoMicrophonePermissionGateway } from "../infrastructure/permissions/E
 import { createExpoImageWorkflowGateway } from "../infrastructure/image/createExpoImageWorkflowGateway";
 import { createExpoImageAssetStore } from "../infrastructure/image/createExpoImageAssetStore";
 import { SqliteMeasureCardRepository } from "../infrastructure/storage/SqliteMeasureCardRepository";
+import { SqliteClickSoundRepository } from "../infrastructure/sounds/SqliteClickSoundRepository";
+import {
+  ExpoAudioRecordingGateway,
+  createExpoClickSampleCache,
+  createExpoClickSoundFileStore,
+} from "../infrastructure/sounds/createExpoSoundInfrastructure";
 import { loadNativeAudioBindings } from "../native/adapters/loadNativeAudioBindings";
+import { createExpoAudioMetronome } from "../infrastructure/audio/createExpoAudioMetronome";
+import { UnavailableNativeTuner } from "../infrastructure/audio/UnavailableNativeTuner";
 import { createAppContainer } from "./createAppContainer";
 
 export function createDeviceAppContainer() {
-  const cards = new SqliteMeasureCardRepository(
-    openDatabaseSync("hanmadi-cards.db"),
-  );
+  const database = openDatabaseSync("hanmadi-cards.db");
+  const cards = new SqliteMeasureCardRepository(database);
   const settings = new SqliteSettingsStore(
     new SQLiteStorage("hanmadi-settings.db"),
   );
 
-  return createAppContainer({
+  // The cache is shared: the library fills it after recording, and the engine
+  // reads from it while rendering a measure.
+  const clickSamples = createExpoClickSampleCache();
+
+  const container = createAppContainer({
     bindings: loadNativeAudioBindings(),
+    createDeviceAudio: () => ({
+      metronome: createExpoAudioMetronome(clickSamples),
+      tuner: new UnavailableNativeTuner(),
+    }),
     cards,
     settings,
     screenAwake: new ExpoScreenAwakeGateway(),
     images: createExpoImageWorkflowGateway(),
     imageAssets: createExpoImageAssetStore(),
     microphonePermissions: new ExpoMicrophonePermissionGateway(),
+    clickSounds: new SqliteClickSoundRepository(database),
+    clickSoundFiles: createExpoClickSoundFileStore(),
+    clickSamples,
+    recorder: new ExpoAudioRecordingGateway(),
   });
+
+  // Decoding the selected recording before the first play keeps the metronome
+  // from starting on the built-in click and switching mid-practice.
+  void container.soundLibrary.primeSelected();
+
+  return container;
 }

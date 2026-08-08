@@ -14,9 +14,13 @@ import { useTheme } from "../../design-system/ThemeProvider";
 
 export type SettingsScreenProps = {
   readonly viewModel?: SettingsViewModel;
+  readonly onOpenSoundLibrary?: () => void;
 };
 
-export function SettingsScreen({ viewModel }: SettingsScreenProps) {
+export function SettingsScreen({
+  viewModel,
+  onOpenSoundLibrary,
+}: SettingsScreenProps) {
   const model = viewModel ?? createSettingsPreviewViewModel();
   const theme = useTheme();
 
@@ -67,6 +71,16 @@ export function SettingsScreen({ viewModel }: SettingsScreenProps) {
             if (newVal > model.referenceA4Hz) model.incrementReference();
             else if (newVal < model.referenceA4Hz) model.decrementReference();
           }}
+        />
+
+        <AppButton
+          label="메트로놈 소리 고르기"
+          intent="secondary"
+          size="large"
+          isDisabled={!onOpenSoundLibrary}
+          isLoading={false}
+          accessibilityHint="녹음한 소리를 만들고 선택합니다"
+          onPress={() => onOpenSoundLibrary?.()}
         />
 
         <View style={{ marginTop: theme.spacing.lg }}>

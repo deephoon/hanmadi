@@ -1,12 +1,14 @@
-import {
-  AudioContractError,
-  type MetronomeConfig,
-} from "@hanmadi/audio-contracts";
+import { type MetronomeConfig } from "@hanmadi/audio-contracts";
 import { calculateBeatPositions, createTimeSignature } from "@hanmadi/domain";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 
 import { useAppContainer } from "../../app/AppContainerProvider";
+import {
+  AUDIO_UNAVAILABLE_MESSAGE,
+  engineNotice,
+  toUserAudioMessage,
+} from "../audioMessages";
 import type { PlaybackViewStatus } from "../../application/playback/createPlaybackStore";
 import type { SettingsStore } from "../../application/settings/SettingsStore";
 import { DEFAULT_BPM_SETTING_KEY } from "../../application/settings/settingKeys";
@@ -18,9 +20,6 @@ const DEFAULT_BPM = 80;
 /** Mirrors `assertValidBpm` in @hanmadi/audio-contracts. */
 const MIN_BPM = 30;
 const MAX_BPM = 300;
-
-const MOCK_NOTICE =
-  "미리보기 모드입니다. 실제 소리와 박자 표시는 동작하지 않습니다.";
 
 function readStoredBpm(value: unknown): number {
   return typeof value === "number" &&
@@ -59,7 +58,7 @@ function toViewStatus(
 }
 
 export function useMetronomeViewModel(): MetronomeViewModel {
-  const { audio, settings, playbackStore } = useAppContainer();
+  const { audio, settings, playbackStore, soundLibrary } = useAppContainer();
 
   const status = useStore(playbackStore, (state) => state.status);
   const error = useStore(playbackStore, (state) => state.error);
@@ -92,25 +91,28 @@ export function useMetronomeViewModel(): MetronomeViewModel {
         isPrimaryAccent ? 1 : 0,
       ),
       countMode: "click",
-      soundId: "stick",
+      soundId: soundLibrary.selectedId(),
     }),
-    [beatPositions, timeSignature],
+    [beatPositions, soundLibrary, timeSignature],
   );
 
   const fail = useCallback(
     (cause: unknown) => {
-      const message =
-        cause instanceof AudioContractError || cause instanceof Error
-          ? cause.message
-          : "메트로놈을 시작하지 못했습니다.";
-      playbackStore.getState().fail("invalid-state", message);
+      playbackStore
+        .getState()
+        .fail(
+          "invalid-state",
+          toUserAudioMessage(cause, "메트로놈을 시작하지 못했습니다."),
+        );
     },
     [playbackStore],
   );
 
   const prepare = useCallback(() => {
     if (audio.status === "unavailable") {
-      playbackStore.getState().fail("native-unavailable", audio.reason);
+      playbackStore
+        .getState()
+        .fail("native-unavailable", AUDIO_UNAVAILABLE_MESSAGE);
       return;
     }
     if (!metronome) return;
@@ -124,9 +126,7 @@ export function useMetronomeViewModel(): MetronomeViewModel {
           .getState()
           .fail(
             "initialization-failed",
-            cause instanceof Error
-              ? cause.message
-              : "오디오를 준비하지 못했습니다.",
+            toUserAudioMessage(cause, "오디오를 준비하지 못했습니다."),
           );
       });
   }, [audio, metronome, playbackStore]);
@@ -184,7 +184,9 @@ export function useMetronomeViewModel(): MetronomeViewModel {
 
   const togglePlayback = useCallback(() => {
     if (audio.status === "unavailable") {
-      playbackStore.getState().fail("native-unavailable", audio.reason);
+      playbackStore
+        .getState()
+        .fail("native-unavailable", AUDIO_UNAVAILABLE_MESSAGE);
       return;
     }
     if (!metronome) return;
@@ -215,8 +217,8 @@ export function useMetronomeViewModel(): MetronomeViewModel {
 
   const message = useMemo(() => {
     if (error) return error.message;
-    if (audio.status === "ready" && audio.adapters.isMock) return MOCK_NOTICE;
-    return null;
+    if (audio.status !== "ready") return null;
+    return engineNotice(audio.adapters.engine);
   }, [audio, error]);
 
   return {
