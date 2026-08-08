@@ -27,6 +27,11 @@ export function BottomNavigation({
           borderTopColor: theme.colors.border.subtle,
           paddingTop: theme.spacing.xs,
           paddingBottom: theme.spacing.sm,
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.03,
+          shadowRadius: 4,
+          elevation: 8,
         },
         item: {
           flex: 1,
@@ -44,7 +49,7 @@ export function BottomNavigation({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
       <View style={styles.container} testID={testID}>
         {items.map((item) => {
           const isSelected = item.key === selectedKey;

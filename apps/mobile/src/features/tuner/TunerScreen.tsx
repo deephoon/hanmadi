@@ -38,11 +38,9 @@ export function TunerScreen({ viewModel }: TunerScreenProps) {
 
       <View
         style={{
-          padding: theme.spacing.lg,
-          gap: theme.spacing.lg,
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
+          paddingHorizontal: theme.spacing.lg,
+          paddingTop: theme.spacing.lg,
+          width: "100%",
         }}
       >
         {model.message ? (
@@ -51,7 +49,17 @@ export function TunerScreen({ viewModel }: TunerScreenProps) {
             status={model.status === "error" ? "error" : "info"}
           />
         ) : null}
+      </View>
 
+      <View
+        style={{
+          padding: theme.spacing.lg,
+          gap: theme.spacing.lg,
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         <View style={{ marginVertical: theme.spacing.xxl }}>
           <TunerGauge cents={model.cents ?? 0} note={model.noteName ?? "--"} />
         </View>

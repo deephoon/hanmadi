@@ -49,6 +49,8 @@ export function PracticePlayerScreen({ viewModel }: PracticePlayerScreenProps) {
             label="현재 템포"
             size="prominent"
             isChanging={false}
+            activeBeatIndex={model.currentBeatIndex}
+            isPlaying={model.isPlaying}
           />
         </View>
 

@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useMemo, useEffect, useRef } from "react";
+import { View, Text, StyleSheet, Animated } from "react-native";
 import type { TempoDisplayProps } from "@hanmadi/design-tokens";
 import { useTheme } from "../design-system/ThemeProvider";
 
@@ -8,9 +8,27 @@ export function TempoDisplay({
   label,
   size,
   isChanging,
+  activeBeatIndex,
+  isPlaying,
   testID,
 }: TempoDisplayProps) {
   const theme = useTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (
+      isPlaying &&
+      activeBeatIndex !== null &&
+      activeBeatIndex !== undefined
+    ) {
+      scale.setValue(1.15);
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [activeBeatIndex, isPlaying, scale]);
 
   const styles = useMemo(
     () =>
@@ -44,7 +62,9 @@ export function TempoDisplay({
       testID={testID}
       accessibilityLabel={`${bpm} ${label}`}
     >
-      <Text style={styles.bpm}>{bpm}</Text>
+      <Animated.Text style={[styles.bpm, { transform: [{ scale }] }]}>
+        {bpm}
+      </Animated.Text>
       <Text style={styles.label}>{label}</Text>
     </View>
   );

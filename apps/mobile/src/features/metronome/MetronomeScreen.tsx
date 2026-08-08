@@ -49,6 +49,7 @@ export function MetronomeScreen({
       <TopAppBar title="메트로놈" />
 
       <ScrollView
+        style={styles.fill}
         contentContainerStyle={{
           padding: theme.spacing.lg,
           gap: theme.spacing.lg,
@@ -67,6 +68,8 @@ export function MetronomeScreen({
             label="현재 템포"
             size="prominent"
             isChanging={false}
+            activeBeatIndex={model.currentBeatIndex}
+            isPlaying={model.status === "playing"}
           />
         </View>
 

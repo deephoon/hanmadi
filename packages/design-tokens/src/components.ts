@@ -77,6 +77,8 @@ export type TempoDisplayProps = ComponentTestProps & {
   readonly label: string;
   readonly size: "compact" | "prominent";
   readonly isChanging: boolean;
+  readonly activeBeatIndex?: number | null;
+  readonly isPlaying?: boolean;
 };
 
 export type BeatIndicatorProps = ComponentTestProps & {

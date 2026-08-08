@@ -27,6 +27,13 @@ export function TopAppBar({
           paddingHorizontal: theme.spacing.md,
           paddingVertical: theme.spacing.sm,
           minHeight: 56,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.border.subtle,
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.03,
+          shadowRadius: 4,
+          elevation: 3,
         },
         left: {
           flex: 1,
