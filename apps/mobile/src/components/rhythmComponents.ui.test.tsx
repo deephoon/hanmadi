@@ -14,7 +14,18 @@ describe("rhythm input components", () => {
     expect(onSelect).toHaveBeenCalledWith("note", 240);
   });
 
-  it("maps one timeline press to the nearest sixteenth-note tick", async () => {
+  it("offers the triplet and dotted durations the chant words need", async () => {
+    const onSelect = jest.fn();
+    await render(<RhythmPalette onSelect={onSelect} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "셋잇단음표" }));
+    await fireEvent.press(screen.getByRole("button", { name: "점4분음표" }));
+
+    expect(onSelect).toHaveBeenNthCalledWith(1, "note", 80);
+    expect(onSelect).toHaveBeenNthCalledWith(2, "note", 360);
+  });
+
+  it("snaps a timeline press onto the shared note grid", async () => {
     const onSelectEmptyTick = jest.fn();
     await render(
       <RhythmTimeline
