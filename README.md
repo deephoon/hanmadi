@@ -46,7 +46,16 @@ npm start
 
 ## Expo Go로 실행 (UI·플로우 preview 전용)
 
-App Store·Play Store의 Expo Go 앱만으로 실행합니다. Xcode나 Android SDK가 필요 없습니다.
+Expo Go 앱만으로 실행합니다. Xcode나 Android SDK가 필요 없습니다.
+
+> **iOS는 현재 불가합니다.** App Store의 Expo Go는 2026-08-07 기준 54.0.2이며 SDK 54까지만 지원합니다. 이 저장소는 SDK 57이므로 iOS Expo Go에서는 "Project is incompatible with this version of Expo Go"가 표시됩니다. 앱을 업데이트해도 해소되지 않습니다 — 스토어에 더 높은 버전이 없습니다. iOS에서는 아래 웹 미리보기나 Custom Development Build를 사용하십시오. Android Expo Go는 스토어 버전이 SDK 57(클라이언트 57.0.3) 이상일 때만 동작합니다.
+>
+> 현재 지원 상태 확인:
+>
+> ```bash
+> curl -s https://api.expo.dev/v2/versions/latest | grep -o '"57.0.0":{[^}]*}'   # SDK 57이 요구하는 클라이언트 버전
+> curl -s "https://itunes.apple.com/lookup?id=982107779" | grep -o '"version":"[^"]*"' | head -1   # App Store 실제 버전
+> ```
 
 ```bash
 npm ci
@@ -59,8 +68,6 @@ npm run start:go:mock   # 결정적 mock 오디오 (무음)
 **Expo Go에서 동작하는 것**: 화면·네비게이션·디자인 시스템, 사진 선택·촬영·크롭, 마디 설정, 리듬 편집(탭·드래그·undo/redo), SQLite 저장·재열기·삭제.
 
 **Expo Go에서 동작하지 않는 것**: 소리 전부. `HanmadiMetronome`·`HanmadiTuner` Turbo Module은 Expo Go 클라이언트에 링크되어 있지 않으므로 `TurboModuleRegistry.get()`이 `null`을 반환하고, 화면은 조용한 mock 폴백 대신 `unavailable` 상태를 표시합니다. 튜너의 마이크 분석도 동일합니다.
-
-Expo Go 클라이언트가 프로젝트 SDK보다 낮으면 "Project is incompatible with this version of Expo Go"가 표시됩니다. 이 저장소는 Expo SDK 57을 사용하므로, 스토어가 기기 OS 버전 때문에 구버전 Expo Go를 설치했다면 아래 웹 미리보기나 Custom Development Build를 사용하십시오.
 
 **Expo Go는 릴리스 검증 경로가 아닙니다.** 오디오 지연, 누적 타이밍 오차, 인터럽트 동작, 실제 권한 흐름은 Custom Development Build에서만 검증됩니다. ADR-001을 참조하십시오.
 

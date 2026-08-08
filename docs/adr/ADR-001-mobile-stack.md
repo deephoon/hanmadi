@@ -16,7 +16,9 @@ The committed native projects produced by Prebuild are part of the product becau
 
 ### Amendment (2026-08-07)
 
-Expo Go is allowed as a UI and flow preview path (`npm run start:go`). It is not a supported product runtime. The app already degrades honestly there: `TurboModuleRegistry.get()` returns `null` for `HanmadiMetronome` and `HanmadiTuner`, so audio surfaces as `unavailable` instead of falling back to mocks. Every remaining dependency ships inside the Expo Go client, and both platform bundles build under `expo start --go`.
+Expo Go is allowed as a UI and flow preview path (`npm run start:go`). It is not a supported product runtime.
+
+Availability caveat measured on 2026-08-07: the App Store Expo Go is 54.0.2 and only loads SDK 54 projects, so this SDK 57 repository cannot run in iOS Expo Go at all. The preview path is therefore Android Expo Go (when its store build reaches SDK 57) or `npm run web`. iOS previews without Xcode require an EAS development build. The app already degrades honestly there: `TurboModuleRegistry.get()` returns `null` for `HanmadiMetronome` and `HanmadiTuner`, so audio surfaces as `unavailable` instead of falling back to mocks. Every remaining dependency ships inside the Expo Go client, and both platform bundles build under `expo start --go`.
 
 Audio latency, accumulated timing error, interruption behavior, and real permission flows are verified only on a Custom Development Build.
 
