@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateBeatPositions,
+  calculateChantSyllables,
   calculateCountLabels,
   calculateMeasureCapacity,
   calculateRemainingTicks,
@@ -382,5 +383,135 @@ describe("half-open interval boundaries", () => {
     expect(
       result.events.filter(({ type }) => type === "rest"),
     ).not.toHaveLength(0);
+  });
+});
+
+describe("chant syllables", () => {
+  function notes(durations: readonly number[]): readonly RhythmEvent[] {
+    let startTick = 0;
+    return durations.map((durationTicks, index) => {
+      const event: RhythmEvent = {
+        id: `note-${index + 1}`,
+        type: "note",
+        durationTicks,
+        startTick,
+        accent: index === 0,
+        percussionSound: "stick",
+      };
+      startTick += durationTicks;
+      return event;
+    });
+  }
+
+  const fourFour = createTimeSignature(4, 4);
+
+  it("reads a beat of quarter notes as a one-syllable word", () => {
+    expect(
+      calculateChantSyllables(notes([240, 240, 240, 240]), fourFour),
+    ).toEqual([
+      { tick: 0, text: "콩" },
+      { tick: 240, text: "콩" },
+      { tick: 480, text: "콩" },
+      { tick: 720, text: "콩" },
+    ]);
+  });
+
+  it("reads paired eighth notes as a two-syllable word", () => {
+    expect(
+      calculateChantSyllables(notes([120, 120, 240, 240, 240]), fourFour),
+    ).toEqual([
+      { tick: 0, text: "사" },
+      { tick: 120, text: "과" },
+      { tick: 240, text: "콩" },
+      { tick: 480, text: "콩" },
+      { tick: 720, text: "콩" },
+    ]);
+  });
+
+  it("reads a triplet as a three-syllable word", () => {
+    const triplet = calculateChantSyllables(
+      notes([80, 80, 80, 240, 240, 240]),
+      fourFour,
+    );
+
+    expect(triplet.slice(0, 3)).toEqual([
+      { tick: 0, text: "토" },
+      { tick: 80, text: "마" },
+      { tick: 160, text: "토" },
+    ]);
+  });
+
+  it("reads four sixteenths as a four-syllable word", () => {
+    const run = calculateChantSyllables(
+      notes([60, 60, 60, 60, 240, 240, 240]),
+      fourFour,
+    );
+
+    expect(run.slice(0, 4)).toEqual([
+      { tick: 0, text: "카" },
+      { tick: 60, text: "스" },
+      { tick: 120, text: "테" },
+      { tick: 180, text: "라" },
+    ]);
+  });
+
+  it("counts by number when asked for the counting style", () => {
+    expect(
+      calculateChantSyllables(notes([120, 120, 240, 240, 240]), fourFour, {
+        style: "counting",
+      }),
+    ).toEqual([
+      { tick: 0, text: "1" },
+      { tick: 120, text: "앤" },
+      { tick: 240, text: "2" },
+      { tick: 480, text: "3" },
+      { tick: 720, text: "4" },
+    ]);
+  });
+
+  it("spells a sixteenth run as 1 이 앤 아", () => {
+    const run = calculateChantSyllables(
+      notes([60, 60, 60, 60, 240, 240, 240]),
+      fourFour,
+      { style: "counting" },
+    );
+
+    expect(run.slice(0, 4)).toEqual([
+      { tick: 0, text: "1" },
+      { tick: 60, text: "이" },
+      { tick: 120, text: "앤" },
+      { tick: 180, text: "아" },
+    ]);
+  });
+
+  it("stays silent on rests instead of naming them", () => {
+    const events: readonly RhythmEvent[] = [
+      { ...notes([240])[0]!, id: "note-1" },
+      {
+        id: "rest-1",
+        type: "rest",
+        durationTicks: 240,
+        startTick: 240,
+        accent: false,
+        percussionSound: "stick",
+      },
+    ];
+
+    expect(calculateChantSyllables(events, fourFour)).toEqual([
+      { tick: 0, text: "콩" },
+    ]);
+  });
+
+  it("falls back to counting when a beat holds an unnamed pattern", () => {
+    // A dotted eighth plus a sixteenth has no everyday word in the set.
+    expect(
+      calculateChantSyllables(notes([180, 60, 240, 240, 240]), fourFour).slice(
+        0,
+        2,
+      ),
+    ).toEqual([
+      { tick: 0, text: "1" },
+      { tick: 180, text: "아" },
+    ]);
   });
 });

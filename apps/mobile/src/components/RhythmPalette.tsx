@@ -32,6 +32,18 @@ const OPTIONS = [
     type: "note" as const,
   },
   {
+    label: "♩.",
+    accessibilityLabel: "점4분음표",
+    durationTicks: RHYTHM_DURATIONS.dottedQuarter,
+    type: "note" as const,
+  },
+  {
+    label: "³♪",
+    accessibilityLabel: "셋잇단음표",
+    durationTicks: RHYTHM_DURATIONS.tripletEighth,
+    type: "note" as const,
+  },
+  {
     label: "Rest",
     accessibilityLabel: "4분쉼표",
     icon: "pause",

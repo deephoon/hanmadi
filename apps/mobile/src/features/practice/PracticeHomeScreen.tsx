@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AppButton,
   IconButton,
@@ -16,8 +17,6 @@ import { useTheme } from "../../design-system/ThemeProvider";
 export type PracticeHomeScreenProps = {
   readonly viewModel?: PracticeHomeViewModel;
 };
-
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export function PracticeHomeScreen({ viewModel }: PracticeHomeScreenProps) {
   const model = viewModel ?? createPracticeHomePreviewViewModel();

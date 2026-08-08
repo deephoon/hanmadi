@@ -7,13 +7,19 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from "react-native";
-import { RHYTHM_DURATIONS } from "@hanmadi/domain";
 import type {
   RhythmTimelineProps,
   RhythmTokenModel,
 } from "@hanmadi/design-tokens";
+
 import { useTheme } from "../design-system/ThemeProvider";
 import { RhythmToken } from "./RhythmToken";
+
+/**
+ * A sixteenth is 60 ticks and a triplet eighth is 80, so the grid steps by
+ * their common divisor to let both land where they are written.
+ */
+const SNAP_TICKS = 20;
 
 export const RhythmTimeline = memo(function RhythmTimeline({
   testID,
@@ -38,7 +44,7 @@ export const RhythmTimeline = memo(function RhythmTimeline({
     if (isReadOnly || timelineWidth <= 0) return;
     const rawTick =
       (event.nativeEvent.locationX / timelineWidth) * capacityTicks;
-    const step = Math.min(RHYTHM_DURATIONS.sixteenth, ticksPerBeat);
+    const step = Math.min(SNAP_TICKS, ticksPerBeat);
     const snappedTick = Math.min(
       capacityTicks - step,
       Math.max(0, Math.round(rawTick / step) * step),
@@ -132,7 +138,7 @@ export function calculateDraggedStartTick({
   readonly ticksPerBeat: number;
 }): number {
   if (timelineWidth <= 0) return startTick;
-  const step = Math.min(RHYTHM_DURATIONS.sixteenth, ticksPerBeat);
+  const step = Math.min(SNAP_TICKS, ticksPerBeat);
   const deltaTicks = (distanceX / timelineWidth) * capacityTicks;
   const snappedTick = Math.round((startTick + deltaTicks) / step) * step;
   return Math.min(capacityTicks - durationTicks, Math.max(0, snappedTick));

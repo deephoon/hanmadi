@@ -1,9 +1,17 @@
 export const WHOLE_NOTE_TICKS = 960 as const;
+/**
+ * 960 ticks to the whole note so a dot (half again) and a triplet (a third)
+ * both land on whole numbers: a quarter is 240, its triplet eighth is 80.
+ */
 export const RHYTHM_DURATIONS = {
   whole: WHOLE_NOTE_TICKS,
+  dottedHalf: 720,
   half: 480,
+  dottedQuarter: 360,
   quarter: 240,
+  dottedEighth: 180,
   eighth: 120,
+  tripletEighth: 80,
   sixteenth: 60,
 } as const;
 export const SUPPORTED_DENOMINATORS = [2, 4, 8, 16] as const;
@@ -110,4 +118,26 @@ export type BeatPosition = {
 export type CountLabel = {
   readonly tick: number;
   readonly label: string;
+};
+
+/** "word" says 토마토; "counting" says 1 티 타. */
+export type ChantStyle = "word" | "counting";
+
+export type ChantWord = {
+  readonly id: string;
+  readonly word: string;
+  readonly syllables: readonly string[];
+  /** One duration per syllable; together they fill exactly one beat. */
+  readonly durationsTicks: readonly number[];
+};
+
+export type ChantSyllable = {
+  readonly tick: number;
+  readonly text: string;
+};
+
+export type ChantOptions = {
+  readonly style?: ChantStyle;
+  /** Swap the vocabulary without touching the grouping rules. */
+  readonly words?: readonly ChantWord[];
 };
