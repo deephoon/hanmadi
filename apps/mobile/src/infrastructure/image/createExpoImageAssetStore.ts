@@ -11,9 +11,13 @@ export function createExpoImageAssetStore() {
       root.create({ intermediates: true, idempotent: true });
     },
     copy: async (sourceUri, destinationUri) => {
-      await new File(sourceUri).copy(new File(destinationUri), {
-        overwrite: true,
-      });
+      // expo-file-system 19 has no overwrite option on copy, so an existing
+      // destination is removed first to keep replacement idempotent.
+      const destination = new File(destinationUri);
+      if (destination.exists) {
+        destination.delete();
+      }
+      new File(sourceUri).copy(destination);
     },
     exists: (uri) => new File(uri).exists,
     delete: (uri) => new File(uri).delete(),

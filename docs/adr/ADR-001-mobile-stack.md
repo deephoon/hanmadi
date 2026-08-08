@@ -10,17 +10,42 @@ Hanmadi needs a React Native mobile application with strict TypeScript, real iOS
 
 ## Decision
 
-Use Expo SDK 57 Prebuild with Custom Development Builds on React Native 0.86.2 New Architecture. Keep the repository as npm workspaces with `apps/mobile` and framework-independent packages. Use React Navigation 7 with explicit route-param types and feature-scoped Zustand 5 vanilla store factories.
+Use Expo SDK 54 Prebuild with Custom Development Builds on React Native 0.81.5 New Architecture. Keep the repository as npm workspaces with `apps/mobile` and framework-independent packages. Use React Navigation 7 with explicit route-param types and feature-scoped Zustand 5 vanilla store factories.
 
 The committed native projects produced by Prebuild are part of the product because custom Turbo Modules will live there. Expo Go is not a release verification target.
 
-### Amendment (2026-08-07)
+### Amendment 1 (2026-08-07): Expo Go as a preview path
 
-Expo Go is allowed as a UI and flow preview path (`npm run start:go`). It is not a supported product runtime.
-
-Availability caveat measured on 2026-08-07: the App Store Expo Go is 54.0.2 and only loads SDK 54 projects, so this SDK 57 repository cannot run in iOS Expo Go at all. The preview path is therefore Android Expo Go (when its store build reaches SDK 57) or `npm run web`. iOS previews without Xcode require an EAS development build. The app already degrades honestly there: `TurboModuleRegistry.get()` returns `null` for `HanmadiMetronome` and `HanmadiTuner`, so audio surfaces as `unavailable` instead of falling back to mocks. Every remaining dependency ships inside the Expo Go client, and both platform bundles build under `expo start --go`.
+Expo Go is allowed as a UI and flow preview path (`npm run start:go`). It is not a supported product runtime. The app degrades honestly there: `TurboModuleRegistry.get()` returns `null` for `HanmadiMetronome` and `HanmadiTuner`, so audio surfaces as `unavailable` instead of falling back to mocks.
 
 Audio latency, accumulated timing error, interruption behavior, and real permission flows are verified only on a Custom Development Build.
+
+### Amendment 2 (2026-08-08): SDK 57 → SDK 54
+
+The original decision pinned SDK 57 / React Native 0.86.2. Measured on 2026-08-07, the App Store Expo Go is **54.0.2 and loads SDK 54 projects only** — the SDK 57 client listed in Expo's version map is not published to the App Store. An SDK 57 repository therefore cannot open in iOS Expo Go at all, which removed the only zero-toolchain way to run the product on an iPhone.
+
+The product owner chose device reachability over staying on the newest SDK, so the stack moves down one supported step:
+
+| Package                          | Was    | Now     |
+| -------------------------------- | ------ | ------- |
+| `expo`                           | 57.0.9 | 54.0.36 |
+| `react-native`                   | 0.86.2 | 0.81.5  |
+| `react`                          | 19.2.3 | 19.1.0  |
+| `expo-sqlite`                    | 17.x   | 16.x    |
+| `expo-file-system`               | 57.x   | 19.x    |
+| `expo-audio`                     | 57.x   | 1.1.x   |
+| `react-native-reanimated`        | 4.5.1  | 4.1.x   |
+| `react-native-gesture-handler`   | 2.32.x | 2.28.x  |
+| `react-native-screens`           | 4.26.x | 4.16.x  |
+| `react-native-safe-area-context` | 5.7.x  | 5.6.x   |
+
+Consequences accepted with this change:
+
+- `ios/` and `android/` were regenerated with `expo prebuild --clean`. No hand-written native code existed yet, so nothing was lost. `README_NATIVE.md` in both directories was restored after the regeneration.
+- Root `package.json` carries `overrides` for `react-native`, `react`, and `react-dom`. Without them npm hoisted a second React Native copy to satisfy `@expo/vector-icons` and React Navigation peers.
+- `eslint-config-expo` moved to `~10.0.0` (the SDK 54 line). `@react-native/jest-preset` was dropped — no release exists for the 0.81 line and `jest-expo` supplies the preset.
+- `createExpoImageAssetStore` no longer passes `{ overwrite: true }` to `File.copy`; expo-file-system 19 has no such option, so an existing destination is deleted first.
+- The move must be re-evaluated when iOS Expo Go publishes a newer SDK. Returning to SDK 57 is a straight inverse of this table.
 
 ## Alternatives
 

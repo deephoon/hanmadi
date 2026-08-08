@@ -48,14 +48,13 @@ npm start
 
 Expo Go 앱만으로 실행합니다. Xcode나 Android SDK가 필요 없습니다.
 
-> **iOS는 현재 불가합니다.** App Store의 Expo Go는 2026-08-07 기준 54.0.2이며 SDK 54까지만 지원합니다. 이 저장소는 SDK 57이므로 iOS Expo Go에서는 "Project is incompatible with this version of Expo Go"가 표시됩니다. 앱을 업데이트해도 해소되지 않습니다 — 스토어에 더 높은 버전이 없습니다. iOS에서는 아래 웹 미리보기나 Custom Development Build를 사용하십시오. Android Expo Go는 스토어 버전이 SDK 57(클라이언트 57.0.3) 이상일 때만 동작합니다.
->
-> 현재 지원 상태 확인:
->
-> ```bash
-> curl -s https://api.expo.dev/v2/versions/latest | grep -o '"57.0.0":{[^}]*}'   # SDK 57이 요구하는 클라이언트 버전
-> curl -s "https://itunes.apple.com/lookup?id=982107779" | grep -o '"version":"[^"]*"' | head -1   # App Store 실제 버전
-> ```
+이 저장소는 **Expo SDK 54**를 사용합니다. App Store의 Expo Go(2026-08-07 기준 54.0.2)가 SDK 54까지만 지원하기 때문입니다. SDK를 올리면 iOS Expo Go에서 "Project is incompatible with this version of Expo Go"가 나타나며, 앱 업데이트로 해소되지 않습니다. 배경과 다운그레이드 근거는 ADR-001 Amendment 2에 있습니다.
+
+SDK를 올리기 전에 스토어 클라이언트가 그 SDK를 지원하는지 확인하십시오:
+
+```bash
+curl -s "https://itunes.apple.com/lookup?id=982107779" | grep -o '"version":"[^"]*"' | head -1
+```
 
 ```bash
 npm ci
