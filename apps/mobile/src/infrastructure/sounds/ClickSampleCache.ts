@@ -1,7 +1,8 @@
+import type { ClickSound } from "../../application/sounds/ClickSound";
 import type { ClickSampleStore } from "../../application/sounds/createSoundLibrary";
 import type { ClickSampleSource } from "../audio/createExpoAudioMetronome";
 
-export type SampleDecoder = (uri: string) => Promise<Int16Array | null>;
+export type SampleDecoder = (sound: ClickSound) => Promise<Int16Array | null>;
 
 /**
  * Holds decoded click samples in memory. The engine reads them synchronously
@@ -12,13 +13,13 @@ export class ClickSampleCache implements ClickSampleStore, ClickSampleSource {
 
   constructor(private readonly decode: SampleDecoder) {}
 
-  async load(soundId: string, uri: string): Promise<boolean> {
-    if (this.samples.has(soundId)) return true;
+  async load(sound: ClickSound): Promise<boolean> {
+    if (this.samples.has(sound.id)) return true;
 
-    const decoded = await this.decode(uri);
+    const decoded = await this.decode(sound);
     if (!decoded || decoded.length === 0) return false;
 
-    this.samples.set(soundId, decoded);
+    this.samples.set(sound.id, decoded);
     return true;
   }
 

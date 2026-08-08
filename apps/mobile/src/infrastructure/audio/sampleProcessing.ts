@@ -82,9 +82,30 @@ export function resample(
  * Turns a recorded file into a click the renderer can mix: mono, 44.1kHz,
  * silence trimmed, capped, and normalized so every sound is equally loud.
  */
-export function prepareClickSample(audio: WavAudio): Int16Array {
+export function prepareClickSample(
+  audio: WavAudio,
+  trimStartMs?: number,
+  trimEndMs?: number,
+): Int16Array {
   const mono = toMono(audio);
-  const trimmed = trimSilence(mono);
+
+  let manuallyTrimmed = mono;
+  if (trimStartMs !== undefined || trimEndMs !== undefined) {
+    const startSample =
+      trimStartMs !== undefined
+        ? Math.floor((trimStartMs / 1000) * audio.sampleRate)
+        : 0;
+    const endSample =
+      trimEndMs !== undefined
+        ? Math.floor((trimEndMs / 1000) * audio.sampleRate)
+        : mono.length;
+    manuallyTrimmed = mono.slice(
+      Math.max(0, startSample),
+      Math.min(mono.length, endSample),
+    );
+  }
+
+  const trimmed = trimSilence(manuallyTrimmed);
   const atClickRate = resample(trimmed, audio.sampleRate, CLICK_SAMPLE_RATE);
   const limited = limitDuration(atClickRate, CLICK_SAMPLE_RATE);
   return normalizePeak(limited);

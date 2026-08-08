@@ -23,4 +23,5 @@ export * from "./StatusBanner";
 export * from "./TempoDisplay";
 export * from "./TopAppBar";
 export * from "./TunerGauge";
+export * from "./TrimSlider";
 // We intentionally do not export from primitives.tsx to enforce usage of the new UI components.

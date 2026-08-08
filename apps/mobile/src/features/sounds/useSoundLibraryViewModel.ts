@@ -129,6 +129,19 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
     [refresh, soundLibrary],
   );
 
+  const updateTrim = useCallback(
+    async (soundId: string, trimStartMs?: number, trimEndMs?: number) => {
+      try {
+        await soundLibrary.updateTrim(soundId, trimStartMs, trimEndMs);
+        await refresh();
+      } catch (cause) {
+        setStatus("error");
+        setMessage(toMessage(cause, "소리 설정을 변경하지 못했습니다."));
+      }
+    },
+    [refresh, soundLibrary],
+  );
+
   return {
     status,
     sounds: sounds.map((sound) => ({
@@ -136,6 +149,10 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
       name: sound.name,
       kind: sound.kind,
       isSelected: sound.id === selectedId,
+      durationMs: sound.durationMs,
+      ...(sound.trimStartMs === undefined
+        ? {}
+        : { trimStartMs: sound.trimStartMs }),
     })),
     message,
     isRecordingSupported: true,
@@ -145,6 +162,7 @@ export function useSoundLibraryViewModel(): SoundLibraryViewModel {
     stopRecording,
     cancelRecording,
     preview,
+    updateTrim,
     remove,
   };
 }

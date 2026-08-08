@@ -15,6 +15,11 @@ export interface ClickSoundRepository {
   list(): Promise<readonly ClickSound[]>;
   save(sound: ClickSound): Promise<void>;
   rename(soundId: string, name: string): Promise<boolean>;
+  updateTrim(
+    soundId: string,
+    trimStartMs?: number,
+    trimEndMs?: number,
+  ): Promise<boolean>;
   remove(soundId: string): Promise<boolean>;
 }
 
@@ -23,7 +28,7 @@ export class InMemoryClickSoundRepository implements ClickSoundRepository {
 
   async list(): Promise<readonly ClickSound[]> {
     return [...this.sounds.values()].sort((left, right) =>
-      right.createdAt.localeCompare(left.createdAt),
+      (right.createdAt ?? "").localeCompare(left.createdAt ?? ""),
     );
   }
 
@@ -35,6 +40,21 @@ export class InMemoryClickSoundRepository implements ClickSoundRepository {
     const existing = this.sounds.get(soundId);
     if (!existing) return false;
     this.sounds.set(soundId, { ...existing, name });
+    return true;
+  }
+
+  async updateTrim(
+    soundId: string,
+    trimStartMs?: number,
+    trimEndMs?: number,
+  ): Promise<boolean> {
+    const existing = this.sounds.get(soundId);
+    if (!existing) return false;
+    this.sounds.set(soundId, {
+      ...existing,
+      ...(trimStartMs === undefined ? {} : { trimStartMs }),
+      ...(trimEndMs === undefined ? {} : { trimEndMs }),
+    });
     return true;
   }
 

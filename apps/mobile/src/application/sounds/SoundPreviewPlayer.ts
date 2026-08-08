@@ -4,7 +4,7 @@
  * players and must not be disturbed by a preview.
  */
 export interface SoundPreviewPlayer {
-  play(uri: string): Promise<void>;
+  play(uri: string, trimStartMs?: number): Promise<void>;
   stop(): Promise<void>;
 }
 

@@ -102,4 +102,33 @@ describe("prepareClickSample", () => {
     );
     expect(peakOf(sample)).toBeGreaterThan(20000);
   });
+
+  it("drops the audio before the trim point instead of the wanted click", () => {
+    // A bump at 0-10ms (the noise of starting the recording) and the click the
+    // user actually wants at 500ms.
+    const pcm = new Int16Array(CLICK_SAMPLE_RATE);
+    pcm.fill(30000, 0, 441);
+    pcm.fill(8000, 22050, 22491);
+    const audio = { pcm, sampleRate: CLICK_SAMPLE_RATE, channels: 1 };
+
+    const untrimmed = prepareClickSample(audio);
+    const trimmed = prepareClickSample(audio, 100);
+
+    // Untrimmed, the leading bump anchors the sample and the 400ms cap keeps
+    // everything up to it; trimming past the bump leaves only the real click.
+    expect(untrimmed.length).toBeGreaterThan(10000);
+    expect(trimmed.length).toBe(441);
+  });
+
+  it("ignores a trim point that would cut the whole recording", () => {
+    const pcm = new Int16Array(CLICK_SAMPLE_RATE);
+    pcm.fill(8000, 0, 441);
+
+    const sample = prepareClickSample(
+      { pcm, sampleRate: CLICK_SAMPLE_RATE, channels: 1 },
+      2000,
+    );
+
+    expect(sample).toHaveLength(0);
+  });
 });

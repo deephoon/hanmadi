@@ -3,6 +3,8 @@ export type SoundListItem = {
   readonly name: string;
   readonly kind: "builtin" | "recorded";
   readonly isSelected: boolean;
+  readonly durationMs?: number;
+  readonly trimStartMs?: number;
 };
 
 export type SoundLibraryStatus =
@@ -20,6 +22,11 @@ export type SoundLibraryViewModel = {
   stopRecording(): void | Promise<void>;
   cancelRecording(): void | Promise<void>;
   preview(soundId: string): void | Promise<void>;
+  updateTrim(
+    soundId: string,
+    trimStartMs?: number,
+    trimEndMs?: number,
+  ): void | Promise<void>;
   remove(soundId: string): void | Promise<void>;
 };
 
@@ -46,6 +53,7 @@ export function createSoundLibraryPreviewViewModel(
     stopRecording: noOp,
     cancelRecording: noOp,
     preview: noOp,
+    updateTrim: noOp,
     remove: noOp,
     ...overrides,
   };

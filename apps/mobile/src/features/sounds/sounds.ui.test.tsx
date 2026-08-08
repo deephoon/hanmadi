@@ -62,7 +62,7 @@ describe("SoundLibraryScreen", () => {
   });
 
   it("lets a recorded sound be heard before it is chosen", async () => {
-    const preview = jest.fn();
+    const preview = jest.fn<(soundId: string) => void>();
 
     await renderScreen(
       createSoundLibraryPreviewViewModel({

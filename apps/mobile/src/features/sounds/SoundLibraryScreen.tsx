@@ -14,6 +14,7 @@ import {
   PrimaryCTA,
   StatusBanner,
   TopAppBar,
+  TrimSlider,
 } from "../../components";
 import { useTheme } from "../../design-system/ThemeProvider";
 import {
@@ -57,9 +58,11 @@ export function SoundLibraryScreen({
         />
       ) : (
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={{
             padding: theme.spacing.lg,
             gap: theme.spacing.md,
+            flexGrow: 1,
           }}
         >
           {model.message ? (
@@ -96,25 +99,36 @@ export function SoundLibraryScreen({
               </Text>
 
               {sound.kind === "recorded" ? (
-                <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-                  <AppButton
-                    label="듣기"
-                    intent="secondary"
-                    size="small"
-                    isDisabled={isRecording || isSaving}
-                    isLoading={false}
-                    accessibilityHint={`${sound.name} 미리 듣기`}
-                    onPress={() => void model.preview(sound.id)}
-                  />
-                  <AppButton
-                    label="삭제"
-                    intent="destructive"
-                    size="small"
-                    isDisabled={isRecording || isSaving}
-                    isLoading={false}
-                    accessibilityHint={`${sound.name} 삭제`}
-                    onPress={() => void model.remove(sound.id)}
-                  />
+                <View style={{ gap: theme.spacing.md }}>
+                  <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
+                    <AppButton
+                      label="듣기"
+                      intent="secondary"
+                      size="small"
+                      isDisabled={isRecording || isSaving}
+                      isLoading={false}
+                      accessibilityHint={`${sound.name} 미리 듣기`}
+                      onPress={() => void model.preview(sound.id)}
+                    />
+                    <AppButton
+                      label="삭제"
+                      intent="destructive"
+                      size="small"
+                      isDisabled={isRecording || isSaving}
+                      isLoading={false}
+                      accessibilityHint={`${sound.name} 삭제`}
+                      onPress={() => void model.remove(sound.id)}
+                    />
+                  </View>
+                  {sound.durationMs !== undefined && sound.durationMs > 0 ? (
+                    <TrimSlider
+                      durationMs={sound.durationMs}
+                      trimStartMs={sound.trimStartMs ?? 0}
+                      onChange={(newStart) =>
+                        void model.updateTrim(sound.id, newStart)
+                      }
+                    />
+                  ) : null}
                 </View>
               ) : null}
             </TouchableOpacity>

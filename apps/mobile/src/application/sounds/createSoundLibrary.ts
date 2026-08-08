@@ -19,7 +19,7 @@ const MIN_RECORDING_MS = 120;
 
 export type ClickSampleStore = {
   /** Decodes and caches a recorded file so the engine can read it. */
-  load(soundId: string, uri: string): Promise<boolean>;
+  load(sound: ClickSound): Promise<boolean>;
   forget(soundId: string): void;
 };
 
@@ -82,7 +82,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
         (sound) => sound.id === soundId,
       );
       if (!recorded) return;
-      await samples.load(soundId, recorded.uri);
+      await samples.load(recorded);
     }
     settings.set(METRONOME_SOUND_SETTING_KEY, soundId);
   }
@@ -96,7 +96,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
       settings.set(METRONOME_SOUND_SETTING_KEY, BUILTIN_CLICK_SOUND_ID);
       return;
     }
-    await samples.load(id, recorded.uri);
+    await samples.load(recorded);
   }
 
   async function startRecording(): Promise<void> {
@@ -121,14 +121,6 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
 
     const id = createId();
     const uri = await files.persist(captured.uri, id);
-    const decoded = await samples.load(id, uri);
-    if (!decoded) {
-      await files.remove(uri);
-      throw new RecordingError(
-        "unsupported",
-        "이 기기의 녹음 형식은 메트로놈 음으로 사용할 수 없습니다.",
-      );
-    }
 
     const sound: ClickSound = {
       id,
@@ -138,6 +130,16 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
       durationMs: captured.durationMs,
       createdAt: now(),
     };
+
+    const decoded = await samples.load(sound);
+    if (!decoded) {
+      await files.remove(uri);
+      throw new RecordingError(
+        "unsupported",
+        "이 기기의 녹음 형식은 메트로놈 음으로 사용할 수 없습니다.",
+      );
+    }
+
     await sounds.save(sound);
     return sound;
   }
@@ -153,7 +155,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     );
     if (!recorded) return false;
 
-    await preview.play(recorded.uri);
+    await preview.play(recorded.uri!, recorded.trimStartMs);
     return true;
   }
 
@@ -183,6 +185,23 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     return true;
   }
 
+  async function updateTrim(
+    soundId: string,
+    trimStartMs?: number,
+    trimEndMs?: number,
+  ): Promise<boolean> {
+    const updated = await sounds.updateTrim(soundId, trimStartMs, trimEndMs);
+    if (!updated) return false;
+
+    // Reload the sound into the cache so the metronome uses the new trim
+    const target = (await sounds.list()).find((sound) => sound.id === soundId);
+    if (target) {
+      samples.forget(soundId);
+      await samples.load(target);
+    }
+    return true;
+  }
+
   return {
     list,
     selectedId,
@@ -193,6 +212,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     cancelRecording,
     previewSound,
     rename,
+    updateTrim,
     remove,
   };
 }

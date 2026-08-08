@@ -34,10 +34,14 @@ export function createExpoSoundPreviewPlayer(): SoundPreviewPlayer {
   let current: { remove(): void; play(): void; pause(): void } | null = null;
 
   return {
-    play: async (uri) => {
+    play: async (uri, trimStartMs) => {
       current?.remove();
       const player = loadExpoAudio().createAudioPlayer({ uri });
       current = player;
+      if (trimStartMs !== undefined && trimStartMs > 0) {
+        // `seekTo` is in seconds; the trim point is stored in milliseconds.
+        await player.seekTo(trimStartMs / 1000);
+      }
       player.play();
     },
     stop: async () => {
@@ -98,16 +102,20 @@ export function createExpoClickSoundFileStore(): ClickSoundFileStore {
  * is unusable instead of storing silence.
  */
 export function createExpoClickSampleCache(): ClickSampleCache {
-  return new ClickSampleCache(async (uri) => {
+  return new ClickSampleCache(async (sound) => {
     try {
-      const file = new File(uri);
+      const file = new File(sound.uri);
       if (!file.exists) return null;
 
       const bytes = await file.bytes();
       try {
-        return prepareClickSample(decodeWav(bytes));
+        return prepareClickSample(
+          decodeWav(bytes),
+          sound.trimStartMs,
+          sound.trimEndMs,
+        );
       } catch {
-        const harvested = await harvestPcm(uri, {
+        const harvested = await harvestPcm(sound.uri, {
           createPlayer: (source) => {
             const player = loadExpoAudio().createAudioPlayer({ uri: source });
             return {
@@ -138,11 +146,15 @@ export function createExpoClickSampleCache(): ClickSampleCache {
         });
 
         if (!harvested || harvested.length === 0) return null;
-        return prepareClickSample({
-          pcm: harvested,
-          sampleRate: 44100,
-          channels: 1,
-        });
+        return prepareClickSample(
+          {
+            pcm: harvested,
+            sampleRate: 44100,
+            channels: 1,
+          },
+          sound.trimStartMs,
+          sound.trimEndMs,
+        );
       }
     } catch {
       return null;

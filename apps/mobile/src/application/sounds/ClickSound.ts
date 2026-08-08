@@ -9,7 +9,9 @@ export type ClickSound = {
   /** Empty for built-in sounds, which have no file on disk. */
   readonly uri: string;
   readonly durationMs: number;
-  readonly createdAt: string;
+  readonly createdAt?: string;
+  readonly trimStartMs?: number;
+  readonly trimEndMs?: number;
 };
 
 export const BUILTIN_CLICK_SOUND_ID = "builtin.click";

@@ -55,9 +55,9 @@ function createHarness(options: { decodable?: boolean } = {}) {
   };
 
   const samples: ClickSampleStore = {
-    load: async (soundId) => {
+    load: async (sound) => {
       if (options.decodable === false) return false;
-      cached.add(soundId);
+      cached.add(sound.id);
       return true;
     },
     forget: (soundId) => {
@@ -66,7 +66,7 @@ function createHarness(options: { decodable?: boolean } = {}) {
   };
 
   let nextId = 0;
-  const previewed: string[] = [];
+  const previewed: { uri: string; trimStartMs?: number }[] = [];
   const library = createSoundLibrary({
     sounds,
     files,
@@ -74,8 +74,10 @@ function createHarness(options: { decodable?: boolean } = {}) {
     samples,
     permissions,
     preview: {
-      play: async (uri: string) => {
-        previewed.push(uri);
+      play: async (uri: string, trimStartMs?: number) => {
+        previewed.push(
+          trimStartMs === undefined ? { uri } : { uri, trimStartMs },
+        );
       },
       stop: async () => {},
     },
@@ -200,7 +202,36 @@ describe("createSoundLibrary", () => {
     const sound = await harness.library.finishRecording("클랩");
 
     expect(await harness.library.previewSound(sound.id)).toBe(true);
-    expect(harness.previewed).toEqual([sound.uri]);
+    expect(harness.previewed).toEqual([{ uri: sound.uri }]);
+  });
+
+  it("stores a trim point and re-decodes the sample the metronome mixes", async () => {
+    await harness.library.startRecording();
+    const sound = await harness.library.finishRecording("클랩");
+
+    expect(await harness.library.updateTrim(sound.id, 120)).toBe(true);
+
+    const stored = (await harness.sounds.list()).find(
+      (candidate) => candidate.id === sound.id,
+    );
+    expect(stored?.trimStartMs).toBe(120);
+    // Forgotten and reloaded, so the engine is not left holding the untrimmed
+    // click it decoded when the sound was first recorded.
+    expect(harness.cachedSamples.has(sound.id)).toBe(true);
+  });
+
+  it("previews from the trim point so it matches what the metronome plays", async () => {
+    await harness.library.startRecording();
+    const sound = await harness.library.finishRecording("클랩");
+    await harness.library.updateTrim(sound.id, 120);
+
+    await harness.library.previewSound(sound.id);
+
+    expect(harness.previewed).toEqual([{ uri: sound.uri, trimStartMs: 120 }]);
+  });
+
+  it("reports an unknown sound instead of trimming nothing", async () => {
+    expect(await harness.library.updateTrim("missing", 120)).toBe(false);
   });
 
   it("reports that a built-in sound has nothing to preview", async () => {
