@@ -6,6 +6,7 @@ import {
   calculateCountLabels,
   calculateMeasureCapacity,
   calculateRemainingTicks,
+  chantSyllableInventory,
   createTimeSignature,
   fillRemainingWithRest,
   insertRhythmEvent,
@@ -513,5 +514,49 @@ describe("chant syllables", () => {
       { tick: 0, text: "1" },
       { tick: 180, text: "아" },
     ]);
+  });
+});
+
+describe("chant recording inventory", () => {
+  it("lists every syllable the player has to record, once each", () => {
+    const inventory = chantSyllableInventory();
+
+    // "토마토" repeats 토, and the counting numbers cover a 4/4 measure.
+    expect(inventory).toEqual([
+      "콩",
+      "사",
+      "과",
+      "토",
+      "마",
+      "카",
+      "스",
+      "테",
+      "라",
+      "1",
+      "2",
+      "3",
+      "4",
+      "이",
+      "앤",
+      "아",
+      "티",
+      "타",
+    ]);
+  });
+
+  it("follows a replaced vocabulary instead of the built-in words", () => {
+    expect(
+      chantSyllableInventory({
+        words: [
+          {
+            id: "custom",
+            word: "딸기",
+            syllables: ["딸", "기"],
+            durationsTicks: [120, 120],
+          },
+        ],
+        beatsPerMeasure: 2,
+      }),
+    ).toEqual(["딸", "기", "1", "2", "이", "앤", "아", "티", "타"]);
   });
 });

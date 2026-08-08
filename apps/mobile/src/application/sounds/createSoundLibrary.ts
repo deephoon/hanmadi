@@ -62,7 +62,23 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
 
   async function list(): Promise<readonly ClickSound[]> {
     const recorded = await sounds.list();
-    return [...BUILTIN_CLICK_SOUNDS, ...recorded];
+    // Chant syllables are chosen by what they say, not from the voice list.
+    return [
+      ...BUILTIN_CLICK_SOUNDS,
+      ...recorded.filter((sound) => sound.chantSyllable === undefined),
+    ];
+  }
+
+  /** The syllables recorded so far, keyed by what they say. */
+  async function listChantRecordings(): Promise<
+    ReadonlyMap<string, ClickSound>
+  > {
+    const recorded = await sounds.list();
+    return new Map(
+      recorded
+        .filter((sound) => sound.chantSyllable !== undefined)
+        .map((sound) => [sound.chantSyllable as string, sound]),
+    );
   }
 
   function selectedId(): string {
@@ -110,7 +126,10 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
     await recorder.start();
   }
 
-  async function finishRecording(name: string): Promise<ClickSound> {
+  async function finishRecording(
+    name: string,
+    options: { readonly chantSyllable?: string } = {},
+  ): Promise<ClickSound> {
     const captured = await recorder.stop();
     if (captured.durationMs < MIN_RECORDING_MS) {
       throw new RecordingError(
@@ -129,6 +148,9 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
       uri,
       durationMs: captured.durationMs,
       createdAt: now(),
+      ...(options.chantSyllable === undefined
+        ? {}
+        : { chantSyllable: options.chantSyllable }),
     };
 
     const decoded = await samples.load(sound);
@@ -138,6 +160,14 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
         "unsupported",
         "이 기기의 녹음 형식은 메트로놈 음으로 사용할 수 없습니다.",
       );
+    }
+
+    // A syllable holds one recording; saying it again replaces the old take.
+    if (options.chantSyllable !== undefined) {
+      const previous = (await sounds.list()).find(
+        (candidate) => candidate.chantSyllable === options.chantSyllable,
+      );
+      if (previous) await remove(previous.id);
     }
 
     await sounds.save(sound);
@@ -204,6 +234,7 @@ export function createSoundLibrary(options: SoundLibraryOptions) {
 
   return {
     list,
+    listChantRecordings,
     selectedId,
     select,
     primeSelected,

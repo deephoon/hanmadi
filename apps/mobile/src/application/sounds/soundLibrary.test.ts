@@ -245,6 +245,37 @@ describe("createSoundLibrary", () => {
     expect(await harness.library.remove(BUILTIN_CLICK_SOUND_ID)).toBe(false);
   });
 
+  it("keeps a recorded chant syllable out of the click voice list", async () => {
+    await harness.library.startRecording();
+    await harness.library.finishRecording("토", { chantSyllable: "토" });
+
+    // The voice list is what the player picks a metronome click from.
+    expect((await harness.library.list()).map(({ id }) => id)).toEqual([
+      BUILTIN_CLICK_SOUND_ID,
+    ]);
+    expect([...(await harness.library.listChantRecordings()).keys()]).toEqual([
+      "토",
+    ]);
+  });
+
+  it("replaces the earlier take when a syllable is said again", async () => {
+    await harness.library.startRecording();
+    const first = await harness.library.finishRecording("토", {
+      chantSyllable: "토",
+    });
+    await harness.library.startRecording();
+    const second = await harness.library.finishRecording("토", {
+      chantSyllable: "토",
+    });
+
+    const recordings = await harness.library.listChantRecordings();
+    expect(recordings.size).toBe(1);
+    expect(recordings.get("토")?.id).toBe(second.id);
+    // The stale take must not leave its file or decoded sample behind.
+    expect(harness.storedFiles.has(first.uri)).toBe(false);
+    expect(harness.cachedSamples.has(first.id)).toBe(false);
+  });
+
   it("renames a recording but rejects a blank name", async () => {
     await harness.library.startRecording();
     const sound = await harness.library.finishRecording("첫 소리");

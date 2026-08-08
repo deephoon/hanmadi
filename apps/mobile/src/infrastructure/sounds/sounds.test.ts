@@ -48,7 +48,7 @@ class RecordingDatabase {
 }
 
 describe("SqliteClickSoundRepository", () => {
-  it("adds the trim columns to a table created before trimming shipped", () => {
+  it("adds the columns a table created before trimming and chanting lacks", () => {
     const database = new RecordingDatabase([
       "id",
       "name",
@@ -62,9 +62,10 @@ describe("SqliteClickSoundRepository", () => {
     const migrations = database.executed.filter((source) =>
       source.includes("ADD COLUMN"),
     );
-    expect(migrations).toHaveLength(2);
+    expect(migrations).toHaveLength(3);
     expect(migrations.join(" ")).toContain("trim_start_ms");
     expect(migrations.join(" ")).toContain("trim_end_ms");
+    expect(migrations.join(" ")).toContain("chant_syllable TEXT");
   });
 
   it("leaves an already-migrated table alone", () => {
@@ -76,6 +77,7 @@ describe("SqliteClickSoundRepository", () => {
       "created_at",
       "trim_start_ms",
       "trim_end_ms",
+      "chant_syllable",
     ]);
 
     new SqliteClickSoundRepository(database.asDatabase());
@@ -116,5 +118,26 @@ describe("SqliteClickSoundRepository", () => {
 
     expect(sound?.trimStartMs).toBe(120);
     expect(sound && "trimEndMs" in sound).toBe(false);
+  });
+
+  it("round-trips the syllable a chant recording says", async () => {
+    const database = new RecordingDatabase(["id"]);
+    const repository = new SqliteClickSoundRepository(database.asDatabase());
+    database.rows = [
+      {
+        id: "sound-1",
+        name: "토",
+        uri: "file:///sounds/sound-1.wav",
+        duration_ms: 400,
+        created_at: "2026-08-09T00:00:00.000Z",
+        trim_start_ms: null,
+        trim_end_ms: null,
+        chant_syllable: "토",
+      },
+    ];
+
+    const [sound] = await repository.list();
+
+    expect(sound?.chantSyllable).toBe("토");
   });
 });

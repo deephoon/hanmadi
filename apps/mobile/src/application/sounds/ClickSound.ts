@@ -12,6 +12,12 @@ export type ClickSound = {
   readonly createdAt?: string;
   readonly trimStartMs?: number;
   readonly trimEndMs?: number;
+  /**
+   * Set when the recording is a spoken chant syllable ("토", "앤") rather than
+   * a metronome click. Chant syllables are picked by what they say, so they do
+   * not appear in the list of selectable click voices.
+   */
+  readonly chantSyllable?: string;
 };
 
 export const BUILTIN_CLICK_SOUND_ID = "builtin.click";

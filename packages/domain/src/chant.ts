@@ -49,6 +49,36 @@ export const CHANT_WORDS: readonly ChantWord[] = [
   },
 ];
 
+/** Offbeat names in the order the practice sheet writes them. */
+const OFFBEAT_SYLLABLES = ["이", "앤", "아", "티", "타"] as const;
+
+/**
+ * Every syllable the player has to record before the metronome can speak,
+ * listed once each in the order they are worth recording: the words first,
+ * then the beat numbers and their offbeats.
+ */
+export function chantSyllableInventory(
+  options: {
+    readonly words?: readonly ChantWord[];
+    readonly beatsPerMeasure?: number;
+  } = {},
+): readonly string[] {
+  const words = options.words ?? CHANT_WORDS;
+  const beatsPerMeasure = options.beatsPerMeasure ?? 4;
+
+  const beatNumbers = Array.from({ length: beatsPerMeasure }, (_, index) =>
+    String(index + 1),
+  );
+
+  return [
+    ...new Set([
+      ...words.flatMap((word) => word.syllables),
+      ...beatNumbers,
+      ...OFFBEAT_SYLLABLES,
+    ]),
+  ];
+}
+
 function matchesPattern(
   durations: readonly number[],
   pattern: readonly number[],

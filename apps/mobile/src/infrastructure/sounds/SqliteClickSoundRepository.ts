@@ -14,12 +14,17 @@ CREATE TABLE IF NOT EXISTS click_sounds (
   duration_ms INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   trim_start_ms INTEGER,
-  trim_end_ms INTEGER
+  trim_end_ms INTEGER,
+  chant_syllable TEXT
 );
 `;
 
 /** Columns added after the first release; older devices still lack them. */
-const TRIM_COLUMNS = ["trim_start_ms", "trim_end_ms"] as const;
+const ADDED_COLUMNS = [
+  { name: "trim_start_ms", type: "INTEGER" },
+  { name: "trim_end_ms", type: "INTEGER" },
+  { name: "chant_syllable", type: "TEXT" },
+] as const;
 
 type ClickSoundRow = {
   readonly id: unknown;
@@ -29,6 +34,7 @@ type ClickSoundRow = {
   readonly created_at: unknown;
   readonly trim_start_ms: unknown;
   readonly trim_end_ms: unknown;
+  readonly chant_syllable: unknown;
 };
 
 function readText(value: unknown, column: string, id: unknown): string {
@@ -55,14 +61,15 @@ function readOptionalMs(value: unknown): number | undefined {
 export class SqliteClickSoundRepository implements ClickSoundRepository {
   constructor(private readonly database: SQLiteDatabase) {
     this.database.execSync(SCHEMA);
-    this.addMissingTrimColumns();
+    this.addMissingColumns();
   }
 
   /**
    * `CREATE TABLE IF NOT EXISTS` leaves an existing table alone, so a device
-   * that recorded sounds before trimming shipped needs the columns added.
+   * that recorded sounds before trimming or chanting shipped needs the columns
+   * added.
    */
-  private addMissingTrimColumns(): void {
+  private addMissingColumns(): void {
     const existing = new Set(
       this.database
         .getAllSync<{ readonly name: unknown }>(
@@ -71,23 +78,27 @@ export class SqliteClickSoundRepository implements ClickSoundRepository {
         .map((column) => String(column.name)),
     );
 
-    for (const column of TRIM_COLUMNS) {
-      if (existing.has(column)) continue;
+    for (const column of ADDED_COLUMNS) {
+      if (existing.has(column.name)) continue;
       this.database.execSync(
-        `ALTER TABLE click_sounds ADD COLUMN ${column} INTEGER`,
+        `ALTER TABLE click_sounds ADD COLUMN ${column.name} ${column.type}`,
       );
     }
   }
 
   async list(): Promise<readonly ClickSound[]> {
     const rows = await this.database.getAllAsync<ClickSoundRow>(
-      `SELECT id, name, uri, duration_ms, created_at, trim_start_ms, trim_end_ms
+      `SELECT id, name, uri, duration_ms, created_at, trim_start_ms, trim_end_ms, chant_syllable
        FROM click_sounds ORDER BY created_at DESC`,
     );
 
     return rows.map((row) => {
       const trimStartMs = readOptionalMs(row.trim_start_ms);
       const trimEndMs = readOptionalMs(row.trim_end_ms);
+      const chantSyllable =
+        typeof row.chant_syllable === "string" && row.chant_syllable.length > 0
+          ? row.chant_syllable
+          : undefined;
 
       return {
         id: readText(row.id, "id", row.id),
@@ -101,14 +112,15 @@ export class SqliteClickSoundRepository implements ClickSoundRepository {
         createdAt: readText(row.created_at, "created_at", row.id),
         ...(trimStartMs === undefined ? {} : { trimStartMs }),
         ...(trimEndMs === undefined ? {} : { trimEndMs }),
+        ...(chantSyllable === undefined ? {} : { chantSyllable }),
       };
     });
   }
 
   async save(sound: ClickSound): Promise<void> {
     await this.database.runAsync(
-      `INSERT OR REPLACE INTO click_sounds(id, name, uri, duration_ms, created_at, trim_start_ms, trim_end_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO click_sounds(id, name, uri, duration_ms, created_at, trim_start_ms, trim_end_ms, chant_syllable)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         sound.id,
         sound.name,
@@ -117,6 +129,7 @@ export class SqliteClickSoundRepository implements ClickSoundRepository {
         sound.createdAt ?? new Date(0).toISOString(),
         sound.trimStartMs ?? null,
         sound.trimEndMs ?? null,
+        sound.chantSyllable ?? null,
       ],
     );
   }
